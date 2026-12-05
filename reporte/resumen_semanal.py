@@ -455,6 +455,8 @@ def construir(hoy):
                 if estado_visita(v):
                     lin.append(f"Estado general: <b>{estado_visita(v)}</b>" +
                                (f" · Etapa: {esc(v.get('etapa'))}" if v.get("etapa") else ""))
+                lin.append("<b>Manejo agronómico:</b> " +
+                           (esc(v["manejo"]) if str(v.get("manejo") or "").strip() else "Sin registro"))
                 for d in v["destacados"]:
                     lin.append(f"<font color='#B3262E'><b>{esc(d.get('tipo'))}:</b></font> {esc(d.get('texto'))}")
                 if v.get("notas"):
