@@ -404,6 +404,19 @@ button.db-hr:hover .db-ht i { filter: brightness(1.1); }
 .db-map .db-hb { flex: 1; min-width: 0; }
 .db-empty { color: var(--muted); text-align: center; padding: 24px 8px; font-size: 13.5px; }
 .db-tbl table { font-size: 13px; }
+.db-tbl th, .db-tbl td { vertical-align: top; text-align: left; padding: 8px 9px; }
+.db-tbl td.num { text-align: right; }
+.db-tbl th:first-child, .db-tbl td:first-child { min-width: 92px; white-space: nowrap; }
+.db-tbl td:nth-child(2) { white-space: normal; min-width: 130px; }
+.db-tbl td:nth-child(3) { white-space: normal; min-width: 110px; }
+.db-tbl .db-res { white-space: normal; }
+.db-tbl .db-vcol { width: 1%; max-width: 110px; font-size: 12px; white-space: nowrap; }
+.db-tbl .db-res { min-width: 320px; width: 45%; font-size: 12.5px; line-height: 1.4; }
+.db-tbl .db-res > div + div { margin-top: 3px; }
+.db-tbl .db-res .pill { font-size: 10.5px; padding: 0 6px; }
+.db-nota { color: var(--muted); }
+.db-nota b { color: var(--ink); }
+.db-logo { height: 42px; width: auto; border-radius: 8px; background: #fff; padding: 2px; border: 1px solid var(--line); }
 @media (max-width: 1100px) { .db-cards { grid-template-columns: minmax(0, 1fr); } .db-card.tall { grid-row: auto; } }
 @media (max-width: 980px) {
   .db-grid { grid-template-columns: minmax(0, 1fr); }
@@ -3676,7 +3689,7 @@ function renderDash() {
   const dest = TIPOS_DEST.map(t => [t, A.reduce((s, v) => s + countTipo(v, t), 0)]).filter(x => x[1]);
   const destHtml = dest.length ? `<div class="db-hb">${(() => { const mx = Math.max(...dest.map(x => x[1])); return dest.map(([t, n]) => `<div class="db-hr"><span class="db-hl">${t}</span><span class="db-ht"><i style="width:${n / mx * 100}%;background:${DC[t]}"></i></span><b>${n}</b></div>`).join(""); })()}</div>` : `<div class="db-empty">Sin puntos destacados</div>`;
   const rows = [...A].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")).slice(0, 80);
-  const tbl = rows.length ? `<div class="tbl db-tbl"><table><thead><tr><th>Fecha</th><th>Productor</th><th>Zona · Región</th><th>Tipo</th><th>Variedades</th><th>Estado</th><th>Reclamos</th><th>Oportunid.</th><th>Riesgos</th></tr></thead><tbody>${rows.map(v => `<tr><td class="num">${fmtD(v.fecha)}</td><td><button class="lnk" data-act="open" data-id="${v.id}">${esc(v.cliente)}</button>${isEstr(v.cliente) ? ' <span class="chip estr" style="padding:0 7px;font-size:11px">Estratégico</span>' : ""}</td><td>${esc(zonaV(v))} · ${esc(v.region || "—")}</td><td>${esc(DBDIM.tipo(v)[0])}</td><td>${esc((v.variedades || []).join(", ") || "—")}</td><td>${v.estado ? `<span class="pill e-${v.estado}">${v.estado}</span>` : "—"}</td><td class="num">${countTipo(v, "Reclamo")}</td><td class="num">${countTipo(v, "Oportunidad")}</td><td class="num">${countTipo(v, "Riesgo")}</td></tr>`).join("")}</tbody></table></div>${A.length > rows.length ? `<p class="muted small">Se muestran los ${rows.length} registros más recientes de ${A.length}. Usa Exportar datos para verlos todos.</p>` : ""}` : `<div class="db-empty">Sin registros con estos filtros</div>`;
+  const tbl = rows.length ? `<div class="tbl db-tbl"><table><thead><tr><th>Fecha</th><th>Productor</th><th>Zona · Región</th><th>Tipo</th><th>Resultados por variedad y notas</th><th class="db-vcol">Variedades</th><th>Estado</th><th>Reclamos</th><th>Oportunid.</th><th>Riesgos</th></tr></thead><tbody>${rows.map(v => `<tr><td class="num">${fmtD(v.fecha)}</td><td><button class="lnk" data-act="open" data-id="${v.id}">${esc(v.cliente)}</button>${isEstr(v.cliente) ? ' <span class="chip estr" style="padding:0 7px;font-size:11px">Estratégico</span>' : ""}</td><td>${esc(zonaV(v))} · ${esc(v.region || "—")}</td><td>${esc(DBDIM.tipo(v)[0])}</td><td class="db-res">${dbResHtml(v)}</td><td class="db-vcol">${(v.variedades || []).map(n => `<div>${esc(n)}</div>`).join("") || "—"}</td><td>${v.estado ? `<span class="pill e-${v.estado}">${v.estado}</span>` : "—"}</td><td class="num">${countTipo(v, "Reclamo")}</td><td class="num">${countTipo(v, "Oportunidad")}</td><td class="num">${countTipo(v, "Riesgo")}</td></tr>`).join("")}</tbody></table></div>${A.length > rows.length ? `<p class="muted small">Se muestran los ${rows.length} registros más recientes de ${A.length}. Usa Exportar datos para verlos todos.</p>` : ""}` : `<div class="db-empty">Sin registros con estos filtros</div>`;
   const card = (t, body, cls = "") => `<section class="db-card ${cls}"><h3>${t}</h3><div class="db-body">${body}</div></section>`;
   const tLbl = D.tiempo === "semana" ? "semana" : "mes";
   const main = !S.visits.length && !(S.casos || []).length ? `<div class="empty">${ico("chart", "berry")}<p class="muted">El dashboard se llena cuando registres visitas.</p><button class="btn primary" data-act="new">Registrar visita</button></div>` : `${kpis}
@@ -3686,7 +3699,6 @@ function renderDash() {
       ${card(`${mL} por zona`, dbDonut(dbGroup(dbSet("zona"), "zona", m), "zona", mL.toLowerCase()))}
       ${card(`Estado del cultivo <small>(visitas)</small>`, dbDonut(dbGroup(dbSet("estado").filter(v => !v.caso), "estado", "visitas"), "estado", "visitas"))}
       ${card(`${mL} por región · mapa`, dbMap(dbSet("region"), m), "wide")}
-      ${card(`Top ${top} productores por ${mL.toLowerCase()}`, dbHbars(dbGroup(dbSet("cliente"), "cliente", m).slice(0, top), "cliente", { mono: true }))}
       ${card(`Top ${top} variedades por ${mL.toLowerCase()}`, dbHbars(dbGroup(dbSet("variedad"), "variedad", m).slice(0, top), "variedad"))}
       ${card(`${mL} por tipo de visita`, dbHbars(dbGroup(dbSet("tipo"), "tipo", m), "tipo"))}
       ${card("Reclamos por categoría y estado", recHtml)}
@@ -3694,15 +3706,22 @@ function renderDash() {
       ${card("Puntos destacados por tipo", destHtml)}
       ${card(`Detalle de registros <small>(${A.length})</small>`, tbl, "wide")}
     </div>`;
-  el.innerHTML = `<div class="db-top"><h2>${ico("chart", "sm")}Dashboard de visitas</h2><button class="btn" data-act="go" data-v="report">‹ Volver a Reportes</button></div>${params}${active}<div class="db-grid">${side}<div class="db-main">${main}</div></div>`;
+  el.innerHTML = `<div class="db-top"><h2>${(() => { const lg = document.getElementById("logo"); return lg && lg.src ? `<img class="db-logo" src="${lg.src}" alt="Agrícola Llahuen">` : ico("chart", "sm"); })()}Dashboard de visitas</h2><button class="btn" data-act="go" data-v="report">‹ Volver a Reportes</button></div>${params}${active}<div class="db-grid">${side}<div class="db-main">${main}</div></div>`;
   keepScroll.forEach(([k, t]) => { const x = el.querySelector(`.db-list[data-l="${k}"]`); if (x) x.scrollTop = t; });
   const sd = el.querySelector(".db-side"); if (sd) sd.addEventListener("toggle", () => { if (!window.matchMedia("(min-width: 981px)").matches) { S.dash.fopen = sd.open; dbSave(); } });
   dbPaint();
 }
+function dbResHtml(v) {
+  const R = cuadroRows(v).filter(r => r.res || r.estado), cut = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
+  const vr = R.map(r => `<div><b>${esc(r.n)}${r.a ? " " + r.a + "°" : ""}</b>${r.estado ? ` <span class="pill e-${r.estado}">${r.estado}</span>` : ""}${r.res ? " " + esc(cut(r.res, 160)) : ""}</div>`).join("");
+  const nt = String(v.notas || "").trim();
+  const notas = nt ? `<div class="db-nota" title="${esc(nt)}"><b>Notas:</b> ${esc(cut(nt, 240))}</div>` : "";
+  return vr + notas || '<span class="muted">—</span>';
+}
 function dbPaint() { document.querySelectorAll("#v-dash [data-dbc]").forEach(x => { const sp = S.dbSpecs && S.dbSpecs[x.dataset.dbc]; if (sp) dbCols(x, sp); }); }
 function dbCsv() {
-  const head = ["Fecha", "Registro", "Productor", "Estratégico", "Zona", "Región", "Comuna", "Tipo de visita", "Estado del cultivo", "Variedades", "Superficie (ha)", "Reclamos", "Reclamos abiertos", "Oportunidades", "Riesgos", "Puntos destacados"];
-  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.caso ? "Registro sin visita" : "Visita", v.cliente, isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna, v.caso ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | ")]);
+  const head = ["Fecha", "Registro", "Productor", "Estratégico", "Zona", "Región", "Comuna", "Tipo de visita", "Estado del cultivo", "Variedades", "Superficie (ha)", "Reclamos", "Reclamos abiertos", "Oportunidades", "Riesgos", "Puntos destacados", "Resultados por variedad", "Notas de la visita"];
+  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.caso ? "Registro sin visita" : "Visita", v.cliente, isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna, v.caso ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | "), cuadroRows(v).filter(r => r.res || r.estado).map(r => `${r.n}${r.a ? " " + r.a + "°" : ""}: ${r.estado || "s/e"}${r.res ? " - " + r.res : ""}`).join(" | "), v.notas || ""]);
   saveCsv(`dashboard-visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
 document.addEventListener("click", ev => {
