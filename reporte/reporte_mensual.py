@@ -721,7 +721,9 @@ def construir(mes, hoy, autor):
     fin = (mes.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
     corte = min(fin, hoy)
     docs = [migrar(d) for d in cargar_docs() if not d.get("ejemplo")]
-    todos = sorted([v for v in docs if not v.get("prog") and ini.isoformat() <= str(v.get("fecha", ""))[:10] <= corte.isoformat()],
+    eventos = sorted([v for v in docs if v.get("ev") and not v.get("prog") and ini.isoformat() <= str(v.get("fecha", ""))[:10] <= corte.isoformat()],
+                     key=lambda v: (v.get("fecha", ""), v.get("nombre", "")))
+    todos = sorted([v for v in docs if not v.get("prog") and not v.get("ev") and ini.isoformat() <= str(v.get("fecha", ""))[:10] <= corte.isoformat()],
                    key=lambda v: (v.get("fecha", ""), v.get("creado") or 0))
     # Reclamos, riesgos u oportunidades agregados en la app sin visita presencial ("caso"):
     # no cuentan como visitas, pero sus registros sí se informan.
@@ -1079,6 +1081,23 @@ def construir(mes, hoy, autor):
             D.texto(s, x + 0.95, y + 0.55, 4.8, 0.3, f"{fd(v.get('fecha'))} · {v.get('medio') or 'Sin medio indicado'}", 10, GRIS)
             D.chip(s, x + 0.22, y + 0.97, " · ".join(tipos) or "Registro")
             txt = " · ".join(f"{d.get('tipo')}: {d.get('texto') or ''}" for d in v["destacados"])
+            D.texto(s, x + 0.22, y + 1.35, 5.5, 1.1, corta(txt, 260), 10, TEXTO)
+
+    # eventos y actividades del mes (días de campo, seminarios, ferias, otros; no son visitas)
+    for k in range(0, len(eventos), 4):
+        s = D.slide()
+        D.marco(s, "Eventos y actividades del mes", "Días de campo, seminarios, ferias y otras actividades")
+        for i, e in enumerate(eventos[k:k + 4]):
+            f, c = divmod(i, 2)
+            x, y = 0.6 + c * 6.17, 1.6 + f * 2.75
+            D.rect(s, x, y, 5.97, 2.55, GRIS_CLARO, MSO_SHAPE.ROUNDED_RECTANGLE, 0.05)
+            D.icono(s, ["flor", "hoja", "frutilla"][i % 3], x + 0.22, y + 0.22, 0.6, (230, 240, 232))
+            D.texto(s, x + 0.95, y + 0.2, 4.8, 0.4, corta(e.get("nombre") or "Evento", 48), 12.5, TEXTO, True)
+            lugar = " / ".join(z for z in [e.get("lugar"), e.get("region")] if z) or "Lugar no indicado"
+            D.texto(s, x + 0.95, y + 0.55, 4.8, 0.3, f"{fd(e.get('fecha'))} · {corta(lugar, 40)}", 10, GRIS)
+            extra = f" · {e.get('asistentes')} asistentes" if e.get("asistentes") else ""
+            D.chip(s, x + 0.22, y + 0.97, (e.get("tipoEvento") or "Evento") + extra)
+            txt = " ".join(z for z in [e.get("notas"), e.get("puntos"), e.get("oportunidades")] if z) or "Sin comentarios."
             D.texto(s, x + 0.22, y + 1.35, 5.5, 1.1, corta(txt, 260), 10, TEXTO)
 
     # 6. oportunidades (tarjetas con ícono, como "Complete toolkit")

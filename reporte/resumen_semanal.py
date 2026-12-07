@@ -244,7 +244,11 @@ def construir(hoy):
     lunes = hoy - timedelta(days=hoy.weekday())
     domingo = lunes + timedelta(days=6)
     docs = [migrar(d) for d in cargar_docs() if not d.get("ejemplo")]
-    visitas = [v for v in docs if not v.get("prog")]
+    # Eventos (días de campo, seminarios, ferias, otros): se informan aparte y no cuentan como visitas.
+    eventos = sorted([v for v in docs if v.get("ev") and not v.get("prog")
+                      and lunes.isoformat() <= str(v.get("fecha", ""))[:10] <= domingo.isoformat()],
+                     key=lambda v: (v.get("fecha", ""), v.get("nombre", "")))
+    visitas = [v for v in docs if not v.get("prog") and not v.get("ev")]
     agenda = [v for v in docs if v.get("prog")]
     sem = sorted([v for v in visitas if lunes.isoformat() <= str(v.get("fecha", ""))[:10] <= domingo.isoformat()],
                  key=lambda v: (v.get("fecha", ""), v.get("cliente", "")))
@@ -330,6 +334,9 @@ def construir(hoy):
             claves.append(f"{len(oport)} oportunidad(es) comercial(es) para derivar a Ventas.")
         if casos:
             claves.append(f"{len(casos)} caso(s) registrados sin visita presencial (no se cuentan como visitas).")
+        if eventos:
+            claves.append(f"{len(eventos)} evento(s) o actividad(es): " +
+                          ", ".join(esc(f"{e.get('nombre') or 'Sin nombre'} ({e.get('tipoEvento') or 'Evento'})") for e in eventos) + ".")
         if regiones:
             top = regiones.most_common(1)[0]
             claves.append(f"Región con más visitas: {esc(top[0])} ({top[1]}).")
@@ -354,6 +361,14 @@ def construir(hoy):
                 reg_txt = "; ".join(f"{d.get('tipo')}: {d.get('texto') or ''}" for d in v["destacados"]) or "—"
                 filas.append([fdate(v.get("fecha")), v.get("cliente", ""), v.get("medio") or "—", reg_txt])
             el.append(tabla(filas, [2.3, 3.6, 2.8, 8.4]))
+        if eventos:
+            el.append(Paragraph("Eventos y actividades (no son visitas a productor)", H3))
+            filas = [["Fecha", "Tipo", "Evento", "Lugar", "Comentarios"]]
+            for e in eventos:
+                com = " ".join(x for x in [e.get("notas"), e.get("puntos"), e.get("oportunidades")] if x) or "—"
+                filas.append([fdate(e.get("fecha")), e.get("tipoEvento") or "Evento", e.get("nombre") or "",
+                              " / ".join(x for x in [e.get("lugar"), e.get("region")] if x) or "—", com])
+            el.append(tabla(filas, [2.4, 2.4, 3.5, 2.9, 5.9]))
 
         # gráficos
         el.append(Paragraph("Gráficos", H2))
