@@ -66,10 +66,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* tab bar */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(16px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
-.tabs-in { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.tabs-in { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+@media (max-width: 480px) { .tabs { padding-left: 6px; padding-right: 6px; } .tabs-in { grid-template-columns: repeat(7, auto); justify-content: space-between; } .tab { font-size: 11px; padding: 6px 4px; letter-spacing: -.02em; } }
 .tab { border: 0; background: transparent; padding: 6px 4px; border-radius: 10px; font-weight: 600; font-size: 12.5px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tab[aria-current="true"] { color: var(--leaf); background: var(--leaf-soft); }
 .tab.new { background: var(--berry); color: #fff; }
+.tab.dash { background: var(--leaf); color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--leaf) 40%, transparent); }
+.tab.dash[aria-current="true"] { background: var(--leaf); color: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
+:root[data-theme="dark"] .tab.dash { color: #0F1611; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab.dash { color: #0F1611; } }
 .tab.new[aria-current="true"] { background: var(--berry); color: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
 :focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
 
@@ -318,6 +323,99 @@ button.chip[aria-pressed="true"] .ft { color: inherit; border-color: currentColo
 .phw select { min-height: 36px; padding: 4px 8px; font-size: 12.5px; }
 .phw .cat { font-size: 12px; color: var(--muted); }
 
+/* ===== dashboard (tipo Tableau) ===== */
+.dbhero { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; border: 0; border-radius: 14px; padding: 14px 16px; color: #fff; background: linear-gradient(120deg, #1E4A33, var(--leaf) 70%, #3E8A5E); box-shadow: 0 4px 14px color-mix(in srgb, var(--leaf) 35%, transparent); }
+.dbhero:hover { filter: brightness(1.06); }
+.dbhero-ic { flex: none; width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; }
+.dbhero-ic .ico { width: 26px; height: 26px; color: #fff; stroke: #fff; }
+.dbhero-tx { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dbhero-tx b { font-family: var(--font-display); font-size: 18px; }
+.dbhero-tx small { font-size: 13px; opacity: .9; }
+.dbhero-go { flex: none; background: #fff; color: #1E4A33; font-weight: 700; border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+:root { --dbh: #1E4A33; }
+:root[data-theme="dark"] { --dbh: #2B5A40; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dbh: #2B5A40; } }
+body.dbwide .wrap { max-width: 1380px; }
+#v-dash { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+#v-dash[hidden] { display: none; }
+.db-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.db-top h2 { display: flex; align-items: center; gap: 8px; }
+.db-params { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.db-params .field { min-width: 150px; flex: 1; gap: 3px; }
+.db-params .field label { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.db-params select { min-height: 38px; padding: 6px 10px; }
+.db-params .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.db-active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.db-active .chip { background: var(--leaf-soft); border-color: transparent; color: var(--leaf); font-weight: 600; }
+.db-grid { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; align-items: start; }
+.db-side { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; position: sticky; top: 76px; max-height: calc(100vh - 170px); overflow: auto; }
+.db-side > summary { display: none; }
+.db-sec { padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.db-sec:last-child { border-bottom: 0; }
+.db-sec h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; justify-content: space-between; font-family: var(--font-body); }
+.db-sec h4 button { border: 0; background: none; color: var(--leaf); font-size: 11.5px; cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 600; padding: 0; }
+.db-sec select, .db-sec input[type=date], .db-sec input[type=search] { width: 100%; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.db-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.db-months button, .db-opt { border: 1px solid color-mix(in srgb, var(--leaf) 30%, var(--line)); background: color-mix(in srgb, var(--leaf) 9%, var(--surface)); border-radius: 6px; padding: 6px 4px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink); }
+.db-months button[aria-pressed="true"], .db-opt[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+:root[data-theme="dark"] .db-months button[aria-pressed="true"], :root[data-theme="dark"] .db-opt[aria-pressed="true"] { color: #0F1611; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .db-months button[aria-pressed="true"], :root:not([data-theme="light"]) .db-opt[aria-pressed="true"] { color: #0F1611; } }
+.db-months button.nodata { opacity: .45; }
+.db-list { display: flex; flex-direction: column; gap: 3px; max-height: 210px; overflow: auto; padding-right: 2px; }
+.db-opt { display: flex; justify-content: space-between; gap: 6px; text-align: left; padding: 5px 8px; font-weight: 500; }
+.db-opt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-opt em { font-style: normal; font-family: var(--font-mono); font-size: 11px; opacity: .75; }
+.db-opt.zero { opacity: .45; }
+.db-chk { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; }
+.db-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.db-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.db-kpi { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--leaf)); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.db-kpi span { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.db-kpi b { font-family: var(--font-mono); font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.db-kpi small { color: var(--muted); font-size: 12px; }
+.db-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.db-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.db-card.wide { grid-column: 1 / -1; }
+.db-card.tall { grid-row: span 2; }
+.db-card > h3 { background: var(--dbh); color: #fff; font-family: var(--font-body); font-size: 14px; font-weight: 700; padding: 9px 12px; text-align: center; }
+.db-card > h3 small { font-weight: 500; opacity: .8; }
+.db-body { padding: 12px; flex: 1; min-width: 0; }
+.db-body .muted.small { margin: 8px 0 0; }
+.db-svg { width: 100%; min-height: 60px; }
+.db-svg svg { display: block; }
+.db-svg [data-dbx], .db-map [data-dbx] { cursor: pointer; }
+.db-svg [data-dbx]:hover, .db-map [data-dbx]:hover { opacity: .8; }
+.db-hb { display: flex; flex-direction: column; gap: 4px; }
+.db-hr { display: grid; grid-template-columns: minmax(80px, 38%) 1fr auto; gap: 8px; align-items: center; border: 0; background: none; padding: 2px 0; text-align: left; font-size: 13px; color: var(--ink); width: 100%; }
+button.db-hr { cursor: pointer; }
+button.db-hr:hover .db-ht i { filter: brightness(1.1); }
+.db-hl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-ht { height: 16px; background: var(--surface-2); border-radius: 3px; overflow: hidden; display: flex; }
+.db-ht i { display: block; height: 100%; }
+.db-hr b { font-family: var(--font-mono); font-size: 12.5px; min-width: 38px; text-align: right; }
+.db-hr.dim { opacity: .35; }
+.db-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; margin-bottom: 6px; }
+.db-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.db-donut { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.db-donut .db-hb { flex: 1; min-width: 170px; }
+.db-donut .db-hr { grid-template-columns: 12px 1fr auto; }
+.db-donut .db-hr .sw { width: 12px; height: 12px; border-radius: 3px; }
+.db-map { display: flex; gap: 12px; align-items: flex-start; }
+.db-map svg { flex: none; }
+.db-map .db-hb { flex: 1; min-width: 0; }
+.db-empty { color: var(--muted); text-align: center; padding: 24px 8px; font-size: 13.5px; }
+.db-tbl table { font-size: 13px; }
+@media (max-width: 1100px) { .db-cards { grid-template-columns: minmax(0, 1fr); } .db-card.tall { grid-row: auto; } }
+@media (max-width: 980px) {
+  .db-grid { grid-template-columns: minmax(0, 1fr); }
+  .db-side { position: static; max-height: none; padding: 0; }
+  .db-side > summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; font-weight: 700; cursor: pointer; list-style: none; }
+  .db-side > summary::-webkit-details-marker { display: none; }
+  .db-side[open] > summary { border-bottom: 1px solid var(--line); }
+  .db-side .db-secs { padding: 4px 12px 10px; }
+  .db-months { grid-template-columns: repeat(6, 1fr); }
+  .db-kpi b { font-size: 22px; }
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -419,11 +517,13 @@ button.chip[aria-pressed="true"] .ft { color: inherit; border-color: currentColo
   <section class="view" id="v-report" hidden></section>
   <section class="view" id="v-agenda" hidden></section>
   <section class="view" id="v-ruta" hidden></section>
+  <section class="view" id="v-dash" hidden></section>
 </div>
 
 <nav class="tabs" aria-label="Secciones">
   <div class="tabs-in">
     <button class="tab" data-act="go" data-v="list" id="t-list"><svg class="ico"><use href="#i-book"/></svg>Visitas</button>
+    <button class="tab dash" data-act="go" data-v="dash" id="t-dash"><svg class="ico"><use href="#i-chart"/></svg>Dashboard</button>
     <button class="tab new" data-act="new" id="t-form"><svg class="ico"><use href="#i-berry"/></svg>Nueva</button>
     <button class="tab" data-act="go" data-v="agenda" id="t-agenda"><svg class="ico"><use href="#i-cal"/></svg>Agenda</button>
     <button class="tab" data-act="go" data-v="ruta" id="t-ruta"><svg class="ico"><use href="#i-pin"/></svg>Ruta</button>
@@ -786,9 +886,11 @@ const anchorDL = { async save({ filename, data }) {
 /* ===================== navegación ===================== */
 function show(view) {
   S.view = view;
-  for (const k of ["list", "detail", "form", "gest", "report", "agenda", "ruta"]) $("#v-" + k).hidden = k !== view;
+  for (const k of ["list", "detail", "form", "gest", "report", "agenda", "ruta", "dash"]) $("#v-" + k).hidden = k !== view;
   const tabOf = view === "detail" ? "list" : view;
-  for (const k of ["list", "form", "gest", "report", "agenda", "ruta"]) $("#t-" + k).setAttribute("aria-current", k === tabOf ? "true" : "false");
+  document.body.classList.toggle("dbwide", view === "dash");
+  try { if (view === "dash" && location.hash !== "#dashboard") history.replaceState(null, "", "#dashboard"); else if (view !== "dash" && location.hash === "#dashboard") history.replaceState(null, "", location.pathname + location.search); } catch (e) { }
+  for (const k of ["list", "form", "gest", "report", "agenda", "ruta", "dash"]) $("#t-" + k).setAttribute("aria-current", k === tabOf ? "true" : "false");
   window.scrollTo(0, 0);
   render(); saveUI();
 }
@@ -827,6 +929,7 @@ function render() {
   else if (S.view === "report") renderReport();
   else if (S.view === "agenda") renderAgenda();
   else if (S.view === "ruta") renderRuta();
+  else if (S.view === "dash") renderDash();
 }
 
 /* ===================== lista ===================== */
@@ -1550,6 +1653,7 @@ function renderReport() {
   el.innerHTML = `
     <div class="h-row"><h2>Reportes</h2>
       <div class="two"><button class="btn" data-act="csvtabla">Exportar esta tabla</button><button class="btn" data-act="csvall">Exportar visitas</button></div></div>
+    <button type="button" class="dbhero" data-act="go" data-v="dash"><span class="dbhero-ic">${ico("chart")}</span><span class="dbhero-tx"><b>Dashboard de visitas</b><small>Indicadores, gráficos y mapa con filtros por año, mes, zona, región, productor y variedad</small></span><span class="dbhero-go">Abrir ›</span></button>
     <div class="grid2">
       <div class="field"><label for="r-desde">Desde</label><input type="date" id="r-desde" value="${esc(S.rep.desde)}"></div>
       <div class="field"><label for="r-hasta">Hasta</label><input type="date" id="r-hasta" value="${esc(S.rep.hasta)}"></div>
@@ -3374,13 +3478,263 @@ document.addEventListener("click", ev => {
   openViewer(all.map(x => x.getAttribute("src")), Math.max(0, all.indexOf(im)));
 });
 
+
+/* ===================== dashboard (filtros y parámetros tipo Tableau) ===================== */
+const MES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const DBM = { visitas: "Visitas", productores: "Productores", ha: "Hectáreas", reclamos: "Reclamos", abiertos: "Reclamos abiertos", oport: "Oportunidades", riesgos: "Riesgos", puntos: "Puntos destacados" };
+const DBDIMS = { zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo" };
+const DBDIM = {
+  zona: v => [zonaV(v)],
+  region: v => [v.region || "Sin región"],
+  cliente: v => [v.cliente || "—"],
+  variedad: v => (v.variedades && v.variedades.length ? v.variedades : [SINVAR]),
+  tipo: v => [v.caso ? "Registro sin visita" : (v.tipo || "Sin tipo")],
+  estado: v => [v.caso ? "Sin dato" : (v.estado || "Sin dato")]
+};
+const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", zona: [], region: [], cliente: [], variedad: [], tipo: [], estado: [], estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });
+S.dash = Object.assign(DB0(), (typeof lsGet === "function" && lsGet("dash")) || {});
+let DB_INIT = !S.dash.anio;
+const dbSave = () => { try { localStorage.setItem("llahuen.dash", JSON.stringify(S.dash)); } catch (e) { } };
+const dbAll = () => [...S.visits, ...(S.casos || [])];
+function dbYears() { return uniq([...dbAll(), ...(S.eventos || []), ...(S.agenda || [])].map(v => (v.fecha || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y))).sort().reverse(); }
+function dbDateOk(f, skipMes) {
+  const D = S.dash; if (!f) return false;
+  if (D.desde || D.hasta) { if (D.desde && f < D.desde) return false; if (D.hasta && f > D.hasta) return false; }
+  else if (D.anio && f.slice(0, 4) !== D.anio) return false;
+  if (!skipMes && D.meses.length && !D.meses.includes(+f.slice(5, 7))) return false;
+  return true;
+}
+function dbPass(v, skip) {
+  const D = S.dash; if (!dbDateOk(v.fecha, skip === "mes")) return false;
+  for (const k in DBDIM) { if (k === skip) continue; const sel = D[k]; if (sel.length && !DBDIM[k](v).some(x => sel.includes(x))) return false; }
+  if (D.estr && !isEstr(v.cliente)) return false;
+  return true;
+}
+const dbSet = skip => dbAll().filter(v => dbPass(v, skip));
+function dbMetric(m, A) {
+  const V = A.filter(v => !v.caso);
+  switch (m) {
+    case "visitas": return V.length;
+    case "productores": return clientsOf(V).length;
+    case "ha": return Math.round(haOf(clientsOf(V)) * 10) / 10;
+    case "reclamos": return reclamosOf(A).length;
+    case "abiertos": return reclamosOf(A).filter(x => x.d.estado !== "Resuelto").length;
+    case "oport": return oportOf(A).length;
+    case "riesgos": return A.reduce((s, v) => s + countTipo(v, "Riesgo"), 0);
+    case "puntos": return A.reduce((s, v) => s + (v.destacados || []).length, 0);
+  }
+  return 0;
+}
+function dbGroup(A, dim, m) {
+  if (dim === "variedad" && m === "ha") { const hv = {}; clientsOf(A.filter(v => !v.caso)).forEach(c => { const h = haVars(c); for (const n in h) hv[n] = (hv[n] || 0) + h[n]; }); return Object.entries(hv).map(([k, n]) => [k, Math.round(n * 10) / 10]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); }
+  const G = new Map(); A.forEach(v => DBDIM[dim](v).forEach(k => { if (!G.has(k)) G.set(k, []); G.get(k).push(v); }));
+  return [...G].map(([k, sub]) => [k, dbMetric(m, sub)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "es"));
+}
+function dbBuckets(A) {
+  const D = S.dash, fs = A.map(v => v.fecha).filter(Boolean).sort();
+  if (D.tiempo === "semana") {
+    if (!fs.length) return []; const out = [], end = fs[fs.length - 1]; let d = new Date(mondayOf(fs[0]) + "T12:00:00");
+    while (isoOf(d) <= end && out.length < 106) { const k = isoOf(d); out.push({ k, l: k.slice(8, 10) + "/" + k.slice(5, 7), of: f => mondayOf(f) === k }); d.setDate(d.getDate() + 7); }
+    return out;
+  }
+  const yearMode = !D.desde && !D.hasta && D.anio;
+  const ms = yearMode ? MES_L.map((_, i) => D.anio + "-" + pad(i + 1)) : monthsOf(A);
+  return ms.map(k => ({ k, l: yearMode ? MES_L[+k.slice(5, 7) - 1] : ymLabel(k), of: f => (f || "").slice(0, 7) === k, mes: +k.slice(5, 7) }));
+}
+const dbSel = (dim, k) => { const s = dim === "mes" ? S.dash.meses : S.dash[dim]; return !!s && s.length > 0 && s.includes(dim === "mes" ? +k : k); };
+const dbAny = dim => (dim === "mes" ? S.dash.meses : S.dash[dim] || []).length > 0;
+const dbColor = (dim, k, i) => dim === "zona" ? (ZCOL[k] || PAL[i % PAL.length]) : dim === "estado" ? (ESTCOL[k] || "#8A948C") : dim === "region" ? (ZCOL[(regionOf(k) || {}).z] || PAL[0]) : PAL[i % PAL.length];
+
+/* ---------- piezas visuales ---------- */
+function dbHbars(items, dim, opt = {}) {
+  if (!items.length) return `<div class="db-empty">Sin datos con estos filtros</div>`;
+  const mx = Math.max(...items.map(x => x[1]), 0) || 1, any = dim && dbAny(dim);
+  return `<div class="db-hb">${items.map(([l, v], i) => {
+    const col = opt.mono ? "var(--leaf)" : dbColor(dim, l, i), sel = dim && dbSel(dim, l), attr = dim ? `data-dbx="${dim}" data-v="${esc(l)}" aria-pressed="${sel}" title="Filtrar por ${esc(l)}"` : "";
+    return `<${dim ? "button type=\"button\"" : "div"} class="db-hr${any && !sel ? " dim" : ""}" ${attr}><span class="db-hl">${esc(l)}</span><span class="db-ht"><i style="width:${Math.max(v / mx * 100, 1.5)}%;background:${col}"></i></span><b>${nfmt(v)}${opt.suf || ""}</b></${dim ? "button" : "div"}>`;
+  }).join("")}</div>`;
+}
+function dbDonut(items, dim, unit) {
+  if (!items.length) return `<div class="db-empty">Sin datos con estos filtros</div>`;
+  const tot = items.reduce((s, x) => s + x[1], 0), R = 66, w = 30, C = 2 * Math.PI * R, any = dbAny(dim); let off = 0;
+  const arcs = items.map(([l, v], i) => { const len = v / tot * C, sel = dbSel(dim, l), a = `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${dbColor(dim, l, i)}" stroke-width="${w}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 80 80)" opacity="${any && !sel ? .3 : 1}" data-dbx="${dim}" data-v="${esc(l)}"><title>${esc(l)}: ${nfmt(v)}</title></circle>`; off += len; return a; }).join("");
+  const leg = items.map(([l, v], i) => `<button type="button" class="db-hr${any && !dbSel(dim, l) ? " dim" : ""}" data-dbx="${dim}" data-v="${esc(l)}"><span class="sw" style="background:${dbColor(dim, l, i)}"></span><span class="db-hl">${esc(l)}</span><b>${nfmt(v)} <span class="muted" style="font-weight:400">${Math.round(v / tot * 100)}%</span></b></button>`).join("");
+  return `<div class="db-donut"><svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Gráfico de torta">${arcs}<text x="80" y="78" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)" font-family="var(--font-mono)">${nfmt(tot)}</text><text x="80" y="98" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(unit)}</text></svg><div class="db-hb">${leg}</div></div>`;
+}
+function dbCols(el, sp) {
+  const W = Math.max(260, el.clientWidth), H = sp.h || 230, L = 38, R = 10, T = 16, labels = sp.labels, n = labels.length || 1, slot = (W - L - R) / n;
+  const rot = n > 14 && slot < 30, B = rot ? 40 : 24, ph = H - T - B, ser = sp.series, isLine = sp.type === "line";
+  const vals = ser.flatMap(s => s.values.filter(v => v != null)), mxv = Math.max(0, ...vals), mx = sp.max || niceMax(mxv), y = v => T + ph - ph * (v / mx);
+  if (!vals.length || !(mxv > 0) && !sp.max) { el.innerHTML = `<div class="db-empty">Sin datos con estos filtros</div>`; return; }
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const v = mx * i / 4, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L - 5}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${nfmt(v)}${sp.suf || ""}</text>`; }
+  const any = sp.dim && dbAny(sp.dim);
+  labels.forEach((l, i) => {
+    const cx = L + slot * i + slot / 2, show = !rot || n <= 30 || i % 2 === 0;
+    if (show) g += rot ? `<text transform="translate(${cx + 3} ${T + ph + 10}) rotate(-50)" text-anchor="end" font-size="10" fill="var(--ink)">${esc(l)}</text>` : `<text x="${cx}" y="${T + ph + 15}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(l)}</text>`;
+    if (!isLine) {
+      const bw = Math.min(slot * 0.68, 44) / ser.length;
+      ser.forEach((s, si) => {
+        const v = s.values[i] || 0, bx = cx - bw * ser.length / 2 + bw * si, k = sp.keys && sp.keys[i], sel = any && dbSel(sp.dim, k);
+        const attr = sp.dim && k != null ? `data-dbx="${sp.dim}" data-v="${esc(k)}"` : "";
+        g += `<g ${attr} opacity="${any && !sel ? .35 : 1}"><rect x="${bx}" y="${T}" width="${bw}" height="${ph}" fill="transparent"/><rect x="${bx + 1}" y="${y(v)}" width="${Math.max(bw - 2, 1)}" height="${T + ph - y(v)}" fill="${s.color}" rx="2"><title>${esc(l)} · ${esc(s.name)}: ${nfmt(v)}${sp.suf || ""}</title></rect>${v && n <= 24 && ser.length === 1 ? `<text x="${bx + bw / 2}" y="${y(v) - 4}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${nfmt(v)}${sp.suf || ""}</text>` : ""}</g>`;
+      });
+    }
+  });
+  if (isLine) ser.forEach(s => {
+    const P = s.values.map((v, i) => v == null ? null : [L + slot * i + slot / 2, y(v), v]);
+    let d = "", pen = false; P.forEach(p => { if (!p) { pen = false; return; } d += (pen ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    P.forEach((p, i) => { if (!p) return; g += `<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="var(--surface)" stroke="${s.color}" stroke-width="2"><title>${esc(labels[i])} · ${esc(s.name)}: ${nfmt(p[2])}${sp.suf || ""}</title></circle>`; if (n <= 16 && (ser.length === 1 || sp.lbl)) g += `<text x="${p[0]}" y="${p[1] - 8}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${nfmt(p[2])}${sp.suf || ""}</text>`; });
+  });
+  const leg = ser.length > 1 ? `<div class="db-legend">${ser.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  el.innerHTML = leg + `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sp.aria || "Gráfico")}">${g}</svg>`;
+}
+function dbMap(A, m) {
+  const pr = GEO.make(400, 8, 1.8), byReg = new Map(dbGroup(A, "region", m)), mx = Math.max(0, ...byReg.values()) || 1, any = dbAny("region");
+  let s = "";
+  for (const [n, poly] of Object.entries(GEO.P)) {
+    const v = byReg.get(n) || 0, sel = dbSel("region", n), op = v ? .25 + .75 * v / mx : .06;
+    s += `<path d="${GEO.path(pr, poly)}" fill="var(--leaf)" fill-opacity="${(any && !sel ? op * .4 : op).toFixed(2)}" stroke="var(--surface)" stroke-width=".8" data-dbx="region" data-v="${esc(n)}"><title>${esc(n)}: ${nfmt(v)} ${esc(DBM[m].toLowerCase())}</title></path>`;
+  }
+  A.filter(v => !v.caso && v.lat && v.lng && !v.coordAprox).forEach(v => { s += `<circle cx="${pr.px(+v.lng).toFixed(1)}" cy="${pr.py(+v.lat).toFixed(1)}" r="2.6" fill="var(--berry)" stroke="#fff" stroke-width=".7" pointer-events="none"/>`; });
+  return `<div class="db-map"><svg width="${Math.round(pr.W)}" height="400" viewBox="0 0 ${Math.round(pr.W)} 400" role="img" aria-label="Mapa de Chile por región">${s}</svg>${dbHbars([...byReg], "region")}</div><p class="muted small">Toca una región para filtrar. Los puntos rojos son las visitas con GPS.</p>`;
+}
+
+/* ---------- vista ---------- */
+function renderDash() {
+  const el = $("#v-dash"), D = S.dash, yrs = dbYears();
+  if (DB_INIT && yrs.length) { const cy = String(new Date().getFullYear()); D.anio = yrs.includes(cy) ? cy : yrs[0]; DB_INIT = false; dbSave(); }
+  if (D.anio && !yrs.includes(D.anio) && yrs.length) D.anio = yrs[0];
+  const keepScroll = [...el.querySelectorAll(".db-list[data-l]")].map(x => [x.dataset.l, x.scrollTop]), sideOpen = el.querySelector(".db-side");
+  const A = dbSet(), V = A.filter(v => !v.caso), m = D.m, mL = DBM[m], top = +D.top || 10;
+  const wide = window.matchMedia("(min-width: 981px)").matches;
+  // ----- slicers (cada lista se cuenta con los demás filtros aplicados)
+  const optList = dim => {
+    const base = dbSet(dim), cnt = new Map(); base.forEach(v => DBDIM[dim](v).forEach(k => cnt.set(k, (cnt.get(k) || 0) + 1)));
+    let keys = dim === "zona" ? [...ZONAS, "Sin zona"] : dim === "estado" ? [...ESTADOS, "Sin dato"] : dim === "tipo" ? [...TIPOS_VISITA, "Registro sin visita", "Sin tipo"] : dim === "region" ? [...REGIONES.map(r => r.n), "Sin región"] : null;
+    if (!keys) keys = uniq(dbAll().filter(v => dbDateOk(v.fecha)).flatMap(DBDIM[dim])).sort((a, b) => a.localeCompare(b, "es"));
+    else keys = keys.filter(k => cnt.get(k) || D[dim].includes(k));
+    const srch = dim === "cliente" ? `<input type="search" placeholder="Buscar productor…" data-dbq="cliente" aria-label="Buscar productor" style="margin-bottom:6px">` : "";
+    return `<div class="db-sec"><h4>${DBDIMS[dim]}${D[dim].length ? `<button type="button" data-dbx="clr" data-v="${dim}">Quitar (${D[dim].length})</button>` : ""}</h4>${srch}<div class="db-list" data-l="${dim}">${keys.length ? keys.map(k => `<button type="button" class="db-opt${cnt.get(k) ? "" : " zero"}" data-dbx="${dim}" data-v="${esc(k)}" aria-pressed="${D[dim].includes(k)}" data-n="${esc(norm(k))}"><span>${esc(k)}</span><em>${cnt.get(k) || 0}</em></button>`).join("") : `<span class="muted small">Sin opciones</span>`}</div></div>`;
+  };
+  const mesCnt = new Map(); dbSet("mes").forEach(v => { const k = +(v.fecha || "").slice(5, 7); mesCnt.set(k, (mesCnt.get(k) || 0) + 1); });
+  const nAct = ["zona", "region", "cliente", "variedad", "tipo", "estado"].reduce((s, k) => s + D[k].length, 0) + D.meses.length + (D.desde || D.hasta ? 1 : 0) + (D.estr ? 1 : 0);
+  const side = `<details class="db-side" ${wide || D.fopen ? "open" : ""}><summary>Filtros${nAct ? ` <span class="chip">${nAct} activo${nAct === 1 ? "" : "s"}</span>` : ""}<span class="muted small">${wide || D.fopen ? "" : "tocar para abrir"}</span></summary><div class="db-secs">
+    <div class="db-sec"><h4>Año</h4><select data-dbs="anio" ${D.desde || D.hasta ? "disabled title=\"Se usa el rango de fechas\"" : ""}><option value="">Todos los años</option>${yrs.map(y => `<option ${y === D.anio ? "selected" : ""}>${y}</option>`).join("")}</select></div>
+    <div class="db-sec"><h4>Mes${D.meses.length ? `<button type="button" data-dbx="clr" data-v="mes">Quitar (${D.meses.length})</button>` : ""}</h4><div class="db-months">${MES_L.map((l, i) => `<button type="button" data-dbx="mes" data-v="${i + 1}" aria-pressed="${D.meses.includes(i + 1)}" class="${mesCnt.get(i + 1) ? "" : "nodata"}" title="${mesCnt.get(i + 1) || 0} registros">${l}</button>`).join("")}</div></div>
+    <div class="db-sec"><h4>Rango de fechas${D.desde || D.hasta ? `<button type="button" data-dbx="clr" data-v="rango">Quitar</button>` : ""}</h4><div style="display:grid;gap:4px"><input type="date" data-dbs="desde" value="${esc(D.desde)}" aria-label="Desde"><input type="date" data-dbs="hasta" value="${esc(D.hasta)}" aria-label="Hasta"></div></div>
+    ${["zona", "region", "cliente", "variedad", "tipo", "estado"].map(optList).join("")}
+    <div class="db-sec"><label class="db-chk"><input type="checkbox" data-dbs="estr" ${D.estr ? "checked" : ""}> Solo clientes estratégicos</label></div>
+  </div></details>`;
+  // ----- parámetros
+  const params = `<div class="db-params">
+    <div class="field"><label for="db-m">Parámetro: métrica</label><select id="db-m" data-dbs="m">${Object.entries(DBM).map(([k, l]) => `<option value="${k}" ${k === m ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label for="db-t">Parámetro: agrupar tiempo</label><select id="db-t" data-dbs="tiempo"><option value="mes" ${D.tiempo !== "semana" ? "selected" : ""}>Por mes</option><option value="semana" ${D.tiempo === "semana" ? "selected" : ""}>Por semana</option></select></div>
+    <div class="field" style="max-width:150px"><label for="db-n">Parámetro: Top N</label><select id="db-n" data-dbs="top">${[5, 10, 15, 20].map(n => `<option ${n === top ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="btns"><button class="btn" data-dbx="clear" ${nAct ? "" : "disabled"}>Limpiar filtros</button><button class="btn" data-dbx="csv">Exportar datos</button></div></div>`;
+  const chipsAct = [];
+  if (D.desde || D.hasta) chipsAct.push([`${D.desde ? fmtD(D.desde) : "inicio"} → ${D.hasta ? fmtD(D.hasta) : "hoy"}`, "clr", "rango"]);
+  D.meses.slice().sort((a, b) => a - b).forEach(x => chipsAct.push([MES_L[x - 1], "mes", x]));
+  ["zona", "region", "cliente", "variedad", "tipo", "estado"].forEach(k => D[k].forEach(x => chipsAct.push([`${DBDIMS[k]}: ${x}`, k, x])));
+  if (D.estr) chipsAct.push(["Solo estratégicos", "clr", "estr"]);
+  const per = D.desde || D.hasta ? "" : (D.anio ? "Año " + D.anio : "Todos los años");
+  const active = `<div class="db-active"><span class="muted small">${per ? `<b>${per}</b>` : ""}${chipsAct.length ? (per ? " · " : "") + "filtros:" : (per ? " · sin otros filtros" : "")}</span>${chipsAct.map(([l, k, v]) => `<button type="button" class="chip" data-dbx="${k}" data-v="${esc(v)}" aria-label="Quitar ${esc(l)}">${esc(l)} ✕</button>`).join("")}</div>`;
+  // ----- KPIs
+  const cs = clientsOf(V), rec = reclamosOf(A), recAb = rec.filter(x => x.d.estado !== "Resuelto").length, op = oportOf(A), opDer = op.filter(x => x.d.estado && x.d.estado !== "Detectada").length, ries = A.reduce((s, v) => s + countTipo(v, "Riesgo"), 0);
+  const conEst = V.filter(v => v.estado), buenas = conEst.filter(v => v.estado === "Excelente" || v.estado === "Bueno").length;
+  const agOk = a => dbDateOk(a.fecha) && (!D.cliente.length || D.cliente.includes(a.cliente)) && (!D.zona.length || D.zona.includes(a.zona || zonaV(a)));
+  const ag = (S.agenda || []).filter(agOk), agR = ag.filter(a => a.estado === "realizada").length, agN = ag.filter(a => a.estado === "no_realizada").length;
+  const evs = (S.eventos || []).filter(e => dbDateOk(e.fecha));
+  const nMes = Math.max(1, uniq(V.map(v => v.fecha.slice(0, 7))).length), ha = haOf(cs);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  const kpi = (l, v, sub, c) => `<div class="db-kpi" style="--c:${c}"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`;
+  const kpis = `<div class="db-kpis">
+    ${kpi("Visitas realizadas", nfmt(V.length), `${nfmt(V.length / nMes)} por mes con visitas`, "var(--leaf)")}
+    ${kpi("Productores visitados", nfmt(cs.length), `${cs.filter(c => isEstr(c.nombre)).length} estratégicos`, "#2C7FB8")}
+    ${kpi("Hectáreas en seguimiento", nfmt(ha), cs.length ? `${nfmt(ha / cs.length)} ha por productor` : "—", "#5C6F2A")}
+    ${kpi("Reclamos", nfmt(rec.length), `${recAb} abiertos · ${pct(rec.length - recAb, rec.length)} resueltos`, "var(--berry)")}
+    ${kpi("Oportunidades", nfmt(op.length), `${opDer} derivadas a Ventas o más`, "#7A5BB5")}
+    ${kpi("Riesgos", nfmt(ries), `en ${A.filter(v => countTipo(v, "Riesgo")).length} registros`, "#C27A2C")}
+    ${kpi("Cultivos en buen estado", pct(buenas, conEst.length), `${buenas} de ${conEst.length} visitas con estado`, "#2E7D4F")}
+    ${kpi("Cumplimiento agenda", pct(agR, agR + agN), `${agR} realizadas · ${agN} no realizadas`, "#1F6F8B")}
+    ${kpi("Eventos y actividades", nfmt(evs.length), uniq(evs.map(e => e.tipoEvento || e.tipoAct || "Otro")).slice(0, 3).join(", ") || "días de campo, ferias…", "#B26B00")}
+  </div>`;
+  // ----- datos de gráficos (cada uno ignora su propio filtro para mostrar el resto atenuado, como Tableau)
+  const Am = dbSet("mes"), bk = dbBuckets(Am), byB = f => bk.map(b => f(Am.filter(v => b.of(v.fecha || ""))));
+  const mesSpec = { labels: bk.map(b => b.l), keys: D.tiempo === "semana" ? null : bk.map(b => b.mes), dim: D.tiempo === "semana" ? null : "mes", series: [{ name: mL, color: "#2C6E8F", values: byB(sub => dbMetric(m, sub)) }], aria: `${mL} por ${D.tiempo}` };
+  const Ab = dbBuckets(A), byA = f => Ab.map(b => f(A.filter(v => b.of(v.fecha || ""))));
+  const trendSpec = { type: "line", labels: Ab.map(b => b.l), lbl: true, series: [
+    { name: "Reclamos", color: "#BE3030", values: byA(sub => dbMetric("reclamos", sub)) },
+    { name: "Riesgos", color: "#C27A2C", values: byA(sub => dbMetric("riesgos", sub)) },
+    { name: "Oportunidades", color: "#2C7FB8", values: byA(sub => dbMetric("oport", sub)) }], aria: "Tendencia" };
+  const agB = dbBuckets(ag), agSpec = { type: "line", labels: agB.map(b => b.l), suf: "%", max: 100, series: [{ name: "Cumplimiento", color: "#1F6F8B", values: agB.map(b => { const L = ag.filter(a => b.of(a.fecha || "")), r = L.filter(a => a.estado === "realizada").length, n = L.filter(a => a.estado === "no_realizada").length; return r + n ? Math.round(r / (r + n) * 100) : null; }) }], aria: "Cumplimiento de agenda" };
+  S.dbSpecs = { mes: mesSpec, trend: trendSpec, ag: agSpec };
+  const RCC = { "Abierto": "#BE3030", "En gestión": "#B26B00", "Resuelto": "#2E7D4F" }, cats = uniq(rec.map(catOf));
+  const recRows = cats.map(c => [c, RECLAMO_ESTADOS.map(e => rec.filter(x => catOf(x) === c && x.d.estado === e).length)]).sort((a, b) => b[1].reduce((s, x) => s + x, 0) - a[1].reduce((s, x) => s + x, 0));
+  const recMx = Math.max(1, ...recRows.map(r => r[1].reduce((s, x) => s + x, 0)));
+  const recHtml = recRows.length ? `<div class="db-legend">${RECLAMO_ESTADOS.map(e => `<span><i style="background:${RCC[e]}"></i>${e}</span>`).join("")}</div><div class="db-hb">${recRows.map(([c, a]) => `<div class="db-hr"><span class="db-hl">${esc(c)}</span><span class="db-ht">${a.map((n, k) => n ? `<i style="width:${n / recMx * 100}%;background:${RCC[RECLAMO_ESTADOS[k]]}" title="${RECLAMO_ESTADOS[k]}: ${n}"></i>` : "").join("")}</span><b>${a.reduce((s, x) => s + x, 0)}</b></div>`).join("")}</div>` : `<div class="db-empty">Sin reclamos con estos filtros</div>`;
+  const DC = { "Positivo": "#2E7D4F", "Oportunidad": "#2C7FB8", "Riesgo": "#BE3030", "Reclamo": "#B26B00", "Recomendación": "#7A5BB5" };
+  const dest = TIPOS_DEST.map(t => [t, A.reduce((s, v) => s + countTipo(v, t), 0)]).filter(x => x[1]);
+  const destHtml = dest.length ? `<div class="db-hb">${(() => { const mx = Math.max(...dest.map(x => x[1])); return dest.map(([t, n]) => `<div class="db-hr"><span class="db-hl">${t}</span><span class="db-ht"><i style="width:${n / mx * 100}%;background:${DC[t]}"></i></span><b>${n}</b></div>`).join(""); })()}</div>` : `<div class="db-empty">Sin puntos destacados</div>`;
+  const rows = [...A].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")).slice(0, 80);
+  const tbl = rows.length ? `<div class="tbl db-tbl"><table><thead><tr><th>Fecha</th><th>Productor</th><th>Zona · Región</th><th>Tipo</th><th>Variedades</th><th>Estado</th><th>Reclamos</th><th>Oportunid.</th><th>Riesgos</th></tr></thead><tbody>${rows.map(v => `<tr><td class="num">${fmtD(v.fecha)}</td><td><button class="lnk" data-act="open" data-id="${v.id}">${esc(v.cliente)}</button>${isEstr(v.cliente) ? ' <span class="chip estr" style="padding:0 7px;font-size:11px">Estratégico</span>' : ""}</td><td>${esc(zonaV(v))} · ${esc(v.region || "—")}</td><td>${esc(DBDIM.tipo(v)[0])}</td><td>${esc((v.variedades || []).join(", ") || "—")}</td><td>${v.estado ? `<span class="pill e-${v.estado}">${v.estado}</span>` : "—"}</td><td class="num">${countTipo(v, "Reclamo")}</td><td class="num">${countTipo(v, "Oportunidad")}</td><td class="num">${countTipo(v, "Riesgo")}</td></tr>`).join("")}</tbody></table></div>${A.length > rows.length ? `<p class="muted small">Se muestran los ${rows.length} registros más recientes de ${A.length}. Usa Exportar datos para verlos todos.</p>` : ""}` : `<div class="db-empty">Sin registros con estos filtros</div>`;
+  const card = (t, body, cls = "") => `<section class="db-card ${cls}"><h3>${t}</h3><div class="db-body">${body}</div></section>`;
+  const tLbl = D.tiempo === "semana" ? "semana" : "mes";
+  const main = !S.visits.length && !(S.casos || []).length ? `<div class="empty">${ico("chart", "berry")}<p class="muted">El dashboard se llena cuando registres visitas.</p><button class="btn primary" data-act="new">Registrar visita</button></div>` : `${kpis}
+    <div class="db-cards">
+      ${card(`${mL} por ${tLbl}`, `<div class="db-svg" data-dbc="mes"></div>${D.tiempo === "semana" ? "" : `<p class="muted small">Toca un mes para filtrar.</p>`}`)}
+      ${card(`Tendencia de reclamos, riesgos y oportunidades por ${tLbl}`, `<div class="db-svg" data-dbc="trend"></div>`)}
+      ${card(`${mL} por zona`, dbDonut(dbGroup(dbSet("zona"), "zona", m), "zona", mL.toLowerCase()))}
+      ${card(`Estado del cultivo <small>(visitas)</small>`, dbDonut(dbGroup(dbSet("estado").filter(v => !v.caso), "estado", "visitas"), "estado", "visitas"))}
+      ${card(`${mL} por región · mapa`, dbMap(dbSet("region"), m), "wide")}
+      ${card(`Top ${top} productores por ${mL.toLowerCase()}`, dbHbars(dbGroup(dbSet("cliente"), "cliente", m).slice(0, top), "cliente", { mono: true }))}
+      ${card(`Top ${top} variedades por ${mL.toLowerCase()}`, dbHbars(dbGroup(dbSet("variedad"), "variedad", m).slice(0, top), "variedad"))}
+      ${card(`${mL} por tipo de visita`, dbHbars(dbGroup(dbSet("tipo"), "tipo", m), "tipo"))}
+      ${card("Reclamos por categoría y estado", recHtml)}
+      ${card(`Cumplimiento de agenda por ${tLbl} (%)`, `<div class="db-svg" data-dbc="ag"></div><p class="muted small">Visitas programadas marcadas como realizadas sobre las marcadas (realizadas + no realizadas).</p>`)}
+      ${card("Puntos destacados por tipo", destHtml)}
+      ${card(`Detalle de registros <small>(${A.length})</small>`, tbl, "wide")}
+    </div>`;
+  el.innerHTML = `<div class="db-top"><h2>${ico("chart", "sm")}Dashboard de visitas</h2><button class="btn" data-act="go" data-v="report">‹ Volver a Reportes</button></div>${params}${active}<div class="db-grid">${side}<div class="db-main">${main}</div></div>`;
+  keepScroll.forEach(([k, t]) => { const x = el.querySelector(`.db-list[data-l="${k}"]`); if (x) x.scrollTop = t; });
+  const sd = el.querySelector(".db-side"); if (sd) sd.addEventListener("toggle", () => { if (!window.matchMedia("(min-width: 981px)").matches) { S.dash.fopen = sd.open; dbSave(); } });
+  dbPaint();
+}
+function dbPaint() { document.querySelectorAll("#v-dash [data-dbc]").forEach(x => { const sp = S.dbSpecs && S.dbSpecs[x.dataset.dbc]; if (sp) dbCols(x, sp); }); }
+function dbCsv() {
+  const head = ["Fecha", "Registro", "Productor", "Estratégico", "Zona", "Región", "Comuna", "Tipo de visita", "Estado del cultivo", "Variedades", "Superficie (ha)", "Reclamos", "Reclamos abiertos", "Oportunidades", "Riesgos", "Puntos destacados"];
+  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.caso ? "Registro sin visita" : "Visita", v.cliente, isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna, v.caso ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | ")]);
+  saveCsv(`dashboard-visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-dbx]"); if (!t || !document.getElementById("v-dash") || $("#v-dash").hidden) return;
+  const k = t.dataset.dbx, v = t.dataset.v, D = S.dash;
+  if (k === "clear") { const keep = { m: D.m, tiempo: D.tiempo, top: D.top, fopen: D.fopen, anio: D.anio }; S.dash = Object.assign(DB0(), keep); }
+  else if (k === "csv") { dbCsv(); return; }
+  else if (k === "clr") { if (v === "mes") D.meses = []; else if (v === "rango") { D.desde = ""; D.hasta = ""; } else if (v === "estr") D.estr = false; else if (D[v]) D[v] = []; }
+  else if (k === "mes") { const n = +v; D.meses = D.meses.includes(n) ? D.meses.filter(x => x !== n) : [...D.meses, n]; }
+  else if (DBDIM[k]) { D[k] = D[k].includes(v) ? D[k].filter(x => x !== v) : [...D[k], v]; }
+  else return;
+  dbSave(); renderDash();
+});
+document.addEventListener("change", ev => {
+  const t = ev.target; if (!t.dataset || !t.dataset.dbs) return; const k = t.dataset.dbs, D = S.dash;
+  if (k === "estr") D.estr = t.checked; else if (k === "top") D.top = +t.value; else D[k] = t.value;
+  dbSave(); renderDash();
+});
+document.addEventListener("input", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.dbq !== "cliente") return; const q = norm(t.value);
+  document.querySelectorAll('#v-dash .db-list[data-l="cliente"] .db-opt').forEach(b => { b.hidden = q && !b.dataset.n.includes(q); });
+});
+
 /* ===================== arranque ===================== */
 function setSync(state, txt) { const s = $("#sync"); s.className = "sync " + state; s.querySelector("span").textContent = txt; }
 let UI0 = null;
 async function init() {
   rebuildClientList();
   UI0 = restoreUIState();
-  show(UI0 && UI0.view && UI0.view !== "form" ? UI0.view : "list");
+  show(location.hash === "#dashboard" ? "dash" : UI0 && UI0.view && UI0.view !== "form" ? UI0.view : "list");
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const c = window.claude, standalone = !(c && c.use);
   if (!standalone) {
@@ -3411,7 +3765,7 @@ async function init() {
   sp.addEventListener("click", hide); setTimeout(hide, rm ? 1400 : 3000);
 })();
 
-{ let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); }, 150); });
+{ let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); if (S.view === "dash") dbPaint(); }, 150); });
   try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); }); } catch (e) { } }
 document.addEventListener("click", ev => { if (S.form && ev.target.closest && ev.target.closest("label.addph")) { clearTimeout(_dT); saveDraftNow(); } }, true);
 window.addEventListener("scroll", () => { if (S.form) { clearTimeout(window._sT); window._sT = setTimeout(saveDraftNow, 1500); } }, { passive: true });
