@@ -2230,7 +2230,8 @@ async function photoData(id) {
   let src = blobUrl(id);
   if (typeof TEAM !== "undefined" && TEAM && !isLoc(id)) {
     src = PHOTOS.get(id);
-    if (!src) { const { data, error } = await SB.from("fotos").select("data").eq("id", id).maybeSingle(); if (error || !data) throw error || new Error("foto no disponible"); PHOTOS.set(id, data.data); src = data.data; }
+    if (!src) { const c = (await PHC.getMany([id])).get(id); if (c) { PHOTOS.set(id, c); src = c; } }
+    if (!src) { const { data, error } = await SB.from("fotos").select("data").eq("id", id).maybeSingle(); if (error || !data) throw error || new Error("foto no disponible"); PHOTOS.set(id, data.data); PHC.put(id, data.data); src = data.data; }
   }
   const im = await loadImg(src);
   const k = Math.min(1, 1100 / Math.max(im.naturalWidth, im.naturalHeight));
@@ -3344,6 +3345,17 @@ const sbErr = e => {
   return Object.assign(new Error(msg), { code: perm ? "invalid_argument" : (c || "error") });
 };
 const PHOTOS = new Map(), PHFAIL = new Map(); let phQ = new Set(), phT = 0;
+/* Caché de fotos en el teléfono: cada foto se descarga de Supabase una sola vez por dispositivo (ahorra egress). */
+const PHC = {
+  p: null,
+  open() { return PHC.p || (PHC.p = new Promise(res => { try { const r = indexedDB.open("llahuen-fotos", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e) { res(null); } })); },
+  async getMany(ids) {
+    const out = new Map(), db = await PHC.open(); if (!db || !ids.length) return out;
+    return new Promise(res => { try { const st = db.transaction("f", "readonly").objectStore("f"); let n = ids.length; ids.forEach(id => { const q = st.get(id); q.onsuccess = () => { if (q.result) out.set(id, q.result); if (!--n) res(out); }; q.onerror = () => { if (!--n) res(out); }; }); } catch (e) { res(out); } });
+  },
+  async put(id, data) { const db = await PHC.open(); if (!db) return; try { db.transaction("f", "readwrite").objectStore("f").put(data, id); } catch (e) { } },
+  async del(id) { const db = await PHC.open(); if (!db) return; try { db.transaction("f", "readwrite").objectStore("f").delete(id); } catch (e) { } }
+};
 function sbPhotoUrl(id) { return PHOTOS.get(id) || ""; }
 function wantPhoto(id) { if (!SB || PHOTOS.has(id) || (PHFAIL.get(id) || 0) > Date.now()) return; phQ.add(id); clearTimeout(phT); phT = setTimeout(flushPhotos, 80); }
 function hydratePhotos() {
@@ -3351,12 +3363,14 @@ function hydratePhotos() {
   document.querySelectorAll("a[data-phref]").forEach(a => { const u = sbPhotoUrl(a.dataset.phref); if (u) a.href = u; });
 }
 async function flushPhotos() {
-  const ids = [...phQ]; phQ.clear(); if (!ids.length || !SB) return;
+  let ids = [...phQ]; phQ.clear(); if (!ids.length || !SB) return;
+  const local = await PHC.getMany(ids);
+  if (local.size) { local.forEach((d, id) => PHOTOS.set(id, d)); ids = ids.filter(x => !local.has(x)); hydratePhotos(); }
   for (let i = 0; i < ids.length; i += 4) {
     const part = ids.slice(i, i + 4);
     try {
       const { data, error } = await SB.from("fotos").select("id,data").in("id", part); if (error) throw error;
-      const got = new Set(); for (const r of data || []) { PHOTOS.set(r.id, r.data); got.add(r.id); }
+      const got = new Set(); for (const r of data || []) { PHOTOS.set(r.id, r.data); PHC.put(r.id, r.data); got.add(r.id); }
       part.filter(x => !got.has(x)).forEach(x => PHFAIL.set(x, Date.now() + 30000));
     } catch (e) { part.forEach(x => PHFAIL.set(x, Date.now() + 30000)); }
     hydratePhotos();
@@ -3378,11 +3392,30 @@ function makeSbAdapter() {
     onSnapshot(cb, errcb) {
       let timer = 0;
       const emit = rows => cb({ docs: rows.map(r => ({ id: r.id, data: () => r.data })) });
+      /* Sincronización liviana: se baja solo la lista de ids con su fecha de cambio y luego
+         el contenido de las visitas nuevas o modificadas (antes se bajaba todo cada 20 s). */
+      const full = async () => {
+        const { data, error } = await T().select("id,data").order("actualizado", { ascending: false }).range(0, 4999);
+        if (error) { errcb && errcb(sbErr(error)); return; }
+        lsSet("visitas", data); lsSet("visitasFull", Date.now()); emit(data);
+      };
       const pull = async () => {
         try {
-          const { data, error } = await T().select("id,data").order("actualizado", { ascending: false }).range(0, 4999);
+          const cached = lsGet("visitas");
+          if (!Array.isArray(cached) || !cached.length || Date.now() - (lsGet("visitasFull") || 0) > 12 * 3600e3) return await full();
+          const { data: idx, error } = await T().select("id,a:data->actualizado").order("actualizado", { ascending: false }).range(0, 4999);
           if (error) { errcb && errcb(sbErr(error)); return; }
-          lsSet("visitas", data); emit(data);
+          const m = new Map(cached.map(r => [r.id, r])), stamp = v => JSON.stringify(v == null ? null : v);
+          const need = idx.filter(r => !m.has(r.id) || stamp(m.get(r.id).data && m.get(r.id).data.actualizado) !== stamp(r.a)).map(r => r.id);
+          const got = new Map();
+          for (let i = 0; i < need.length; i += 50) {
+            const r = await T().select("id,data").in("id", need.slice(i, i + 50));
+            if (r.error) { errcb && errcb(sbErr(r.error)); return; }
+            (r.data || []).forEach(x => got.set(x.id, x));
+          }
+          const rows = idx.map(r => got.get(r.id) || m.get(r.id)).filter(Boolean);
+          if (!need.length && rows.length === cached.length) return;
+          lsSet("visitas", rows); emit(rows);
         } catch (e) { errcb && errcb(sbErr(e)); }
       };
       SB_PULL = pull;
@@ -3390,12 +3423,12 @@ function makeSbAdapter() {
       const cached = lsGet("visitas"); if (cached) emit(cached);
       pull();
       window.addEventListener("online", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
-      setInterval(() => { if (!document.hidden && navigator.onLine !== false) pull(); }, 20000);
+      setInterval(() => { if (!document.hidden && navigator.onLine !== false) pull(); }, 60000);
     }
   }) };
   const assets = {
-    async upload(blob) { const id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); const data = await blobToDataUrl(blob); const { error } = await SB.from("fotos").upsert({ id, data }); if (error) throw sbErr(error); PHOTOS.set(id, data); return { id }; },
-    async delete(id) { await SB.from("fotos").delete().eq("id", id); PHOTOS.delete(id); }
+    async upload(blob) { const id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); const data = await blobToDataUrl(blob); const { error } = await SB.from("fotos").upsert({ id, data }); if (error) throw sbErr(error); PHOTOS.set(id, data); PHC.put(id, data); return { id }; },
+    async delete(id) { await SB.from("fotos").delete().eq("id", id); PHOTOS.delete(id); PHC.del(id); }
   };
   return { db, assets };
 }
