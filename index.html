@@ -580,7 +580,7 @@ const REGIONES = [
 ];
 const ZONAS = ["Norte", "Zona Central", "Maule", "Ñuble", "Araucanía", "Sur"];
 const TIPOS_VISITA = ["Seguimiento", "Reclamo", "Nueva variedad", "Pre-plantación", "Entrega de plantas"];
-const TIPOS_ACT = ["Visita a productor", "Día de campo", "Seminario", "Feria", "Otro"], TIPOS_EVENTO = TIPOS_ACT.slice(1);
+const TIPOS_ACT = ["Visita a productor", "Visita", "Reunión", "Día de campo", "Seminario", "Feria", "Otro"], TIPOS_EVENTO = TIPOS_ACT.slice(1);
 const PARTICIPACION = ["Asistente", "Expositor / charla", "Stand / exhibición", "Organizador"];
 const isProdAct = a => !a || !a.tipoAct || a.tipoAct === "Visita a productor";
 const ETAPAS = ["Preparación de suelo", "Plantación", "Establecimiento", "Crecimiento vegetativo", "Floración", "Cosecha", "Fin de temporada"];
@@ -909,7 +909,7 @@ function show(view) {
 function agModalState() {
   const m = document.getElementById("ag-modal"); if (!m || !document.getElementById("ag-cli")) return null;
   const v = id => { const e = document.getElementById(id); return e ? e.value : ""; }, b = m.querySelector('[data-ag="save"]');
-  return { id: b ? b.dataset.id || "" : "", tipo: v("ag-tipo"), cli: v("ag-cli"), con: v("ag-con"), tel: v("ag-tel"), zona: v("ag-zona"), ciudad: v("ag-ciudad"), fecha: v("ag-fecha"), hora: v("ag-hora"), mot: v("ag-mot"), det: v("ag-det"), co: v("ag-co") };
+  return { id: b ? b.dataset.id || "" : "", tipo: v("ag-tipo"), cli: v("ag-cli"), con: v("ag-con"), tel: v("ag-tel"), zona: v("ag-zona"), ciudad: v("ag-ciudad"), lugar: v("ag-lugar"), fecha: v("ag-fecha"), hora: v("ag-hora"), mot: v("ag-mot"), det: v("ag-det"), co: v("ag-co") };
 }
 function saveUI(full) {
   try {
@@ -930,7 +930,7 @@ function restoreAgModal(m) {
   const a = m.id ? S.agenda.find(x => x.id === m.id) : null; if (m.id && !a) return;
   agModal(a || { fecha: m.fecha }); const set = (id, v) => { const e = document.getElementById(id); if (e && v != null) e.value = v; };
   set("ag-tipo", m.tipo); $("#ag-tipo").dispatchEvent(new Event("change"));
-  set("ag-cli", m.cli); set("ag-con", m.con); set("ag-tel", m.tel); set("ag-zona", m.zona); set("ag-ciudad", m.ciudad); set("ag-fecha", m.fecha); set("ag-hora", m.hora); set("ag-mot", m.mot); set("ag-det", m.det); set("ag-co", m.co);
+  set("ag-cli", m.cli); set("ag-con", m.con); set("ag-tel", m.tel); set("ag-zona", m.zona); set("ag-ciudad", m.ciudad); set("ag-lugar", m.lugar); set("ag-fecha", m.fecha); set("ag-hora", m.hora); set("ag-mot", m.mot); set("ag-det", m.det); set("ag-co", m.co);
   $("#ag-fecha").dispatchEvent(new Event("input")); $("#ag-co").dispatchEvent(new Event("input"));
 }
 function render() {
@@ -1133,7 +1133,7 @@ function renderEventForm() {
     <div class="h-row"><h2>${F.id ? "Editar evento" : "Registrar evento o actividad"}</h2><button class="btn ghost" data-act="cancelform">Cancelar</button></div>
     ${formKindHtml(F)}
     <div class="panel">${h3i("Evento y fecha", "book")}
-      <div class="field"><label for="e-nombre">Nombre del evento</label><input type="text" id="e-nombre" value="${esc(F.nombre || "")}" placeholder="Ej: Día de campo variedades día neutro, Seminario de berries, Expo…"></div>
+      <div class="field"><label for="e-nombre">${F.tipoEvento === "Visita" ? "Visita a (persona, empresa o institución)" : F.tipoEvento === "Reunión" ? "Reunión con / tema" : "Nombre del evento"}</label><input type="text" id="e-nombre" value="${esc(F.nombre || "")}" placeholder="Ej: Día de campo variedades día neutro, Seminario de berries, Expo…"></div>
       <div class="grid2">
         <div class="field"><label for="f-fecha">Fecha</label><input type="date" id="f-fecha" value="${esc(F.fecha)}"></div>
         <div class="field"><label for="e-asis">Asistentes (aprox.)</label><input type="number" id="e-asis" min="0" step="1" inputmode="numeric" value="${esc(F.asistentes ?? "")}"></div>
@@ -1162,7 +1162,7 @@ function renderEventForm() {
       <div class="field"><label for="e-oport">Oportunidades comerciales o seguimientos</label><textarea id="e-oport" style="min-height:72px">${esc(F.oportunidades || "")}</textarea></div>
     </div>
     <div class="panel">${h3i("Fotografías", "camera")}<div class="photo-grid" id="photogrid"></div><span class="muted small" id="photohint"></span></div>
-    <div class="formbar"><button class="btn primary" data-act="save" id="savebtn">Guardar evento</button></div>`;
+    <div class="formbar"><button class="btn primary" data-act="save" id="savebtn">Guardar</button></div>`;
   renderPhotos(); updateCoordHint();
 }
 function collectEvent() {
@@ -1176,7 +1176,7 @@ function collectEvent() {
 async function saveEvent() {
   collectEvent();
   const F = S.form;
-  if (!F.nombre) { toast("Falta el nombre del evento"); $("#e-nombre").focus(); return; }
+  if (!F.nombre) { toast("Falta el nombre o a quién se visita"); $("#e-nombre").focus(); return; }
   if (!F.fecha) { toast("Falta la fecha del evento"); return; }
   const btn = $("#savebtn"); btn.disabled = true; btn.textContent = "Guardando…";
   try {
@@ -1188,9 +1188,9 @@ async function saveEvent() {
     const res = await saveDoc(F.id, doc, (S.assets || !S.db) ? F.nuevas : []);
     F.nuevas.forEach(n => URL.revokeObjectURL(n.url));
     await clearDraft(); S.form = null; S.detailId = res.id; S.f.vista = "eventos";
-    toast(res.mode === "local" && S.db ? "Guardado sin conexión. Se sincroniza solo al volver la señal." : "Evento guardado"); show("detail");
+    toast(res.mode === "local" && S.db ? "Guardado sin conexión. Se sincroniza solo al volver la señal." : "Registro guardado"); show("detail");
   } catch (e) {
-    btn.disabled = false; btn.textContent = "Guardar evento";
+    btn.disabled = false; btn.textContent = "Guardar";
     toast(e && e.code === "invalid_argument" ? "Tu acceso es de solo lectura." : "No se pudo guardar: " + (e && e.message || "error desconocido"));
   }
 }
@@ -2447,14 +2447,14 @@ function agCard(a) {
   const hasLoc = a.lat != null && a.lng != null, tel = String(a.telefono || "").trim();
   let act = "";
   const prod = isProdAct(a);
-  if (a.estado === "realizada") act = `<button class="btn primary" data-ag="registrar" data-id="${a.id}">${prod ? "Registrar la visita" : "Registrar el evento"}</button><button class="btn ghost" data-ag="undo" data-id="${a.id}">Deshacer</button>`;
+  if (a.estado === "realizada") act = `<button class="btn primary" data-ag="registrar" data-id="${a.id}">${prod ? "Registrar la visita" : a.tipoAct === "Visita" ? "Registrar la visita" : a.tipoAct === "Reunión" ? "Registrar la reunión" : "Registrar el evento"}</button><button class="btn ghost" data-ag="undo" data-id="${a.id}">Deshacer</button>`;
   else if (a.estado === "no_realizada") act = (a.reprogFecha ? "" : `<button class="btn" data-ag="reprog" data-id="${a.id}">Reprogramar</button>`) + `<button class="btn ghost" data-ag="undo" data-id="${a.id}">Deshacer</button>`;
   else act = `<button class="btn primary" data-ag="done" data-id="${a.id}" aria-label="Marcar como realizada">✓ Realizada</button><button class="btn danger" data-ag="notdone" data-id="${a.id}" aria-label="Marcar como no realizada">✕ No realizada</button>`;
   return `<div class="ag-card ag-${a.estado || "pendiente"}">
     <div class="ag-top"><span class="ag-hora mono">${esc(a.hora || "--:--")}</span><b class="ag-cli">${esc(a.cliente)}</b>${agPill(a)}</div>
     <div class="muted small">${prod ? "" : `<span class="pill" style="--c:var(--info)">${esc(a.tipoAct)}</span> `}${prod ? esc(a.motivo || "") : ""}${a.detalle ? (prod ? " · " : "") + esc(a.detalle) : ""}</div>
     <div class="small">${a.contacto ? esc(a.contacto) : ""}${tel ? ` · <a href="tel:${esc(tel.replace(/[^\d+]/g, ""))}">${esc(tel)}</a>` : ""}</div>
-    <div class="muted small">${[a.ciudad, a.zona ? "Zona " + a.zona : ""].filter(Boolean).map(esc).join(" · ")}</div>
+    <div class="muted small">${[a.lugar ? "📍 " + a.lugar : "", a.ciudad, a.zona ? "Zona " + a.zona : ""].filter(Boolean).map(esc).join(" · ")}</div>
     ${hasLoc ? `<div class="small">${navLinks(a)}</div>` : ""}
     ${a.estado === "no_realizada" ? `<div class="ag-no small"><b>Motivo:</b> ${esc(a.motivoNo || "—")}${a.detalleNo ? " · " + esc(a.detalleNo) : ""}<br><b>Reprogramada:</b> ${a.reprogFecha ? esc(dayLbl(a.reprogFecha)) + (a.reprogHora ? " " + esc(a.reprogHora) : "") : "sin fecha todavía"}</div>` : ""}
     <div class="two ag-act">${act}<button class="btn ghost" data-ag="edit" data-id="${a.id}">Editar</button><button class="btn ghost danger" data-ag="del" data-id="${a.id}">Eliminar</button></div>
@@ -2490,6 +2490,7 @@ function agModal(a) {
   el.innerHTML = `<div style="max-height:92vh;overflow:auto"><h3>${ed ? "Editar actividad programada" : "Programar visita o actividad"}</h3>
     <div class="field"><label for="ag-tipo">Tipo de actividad</label><select id="ag-tipo">${opt(TIPOS_ACT, a.tipoAct || "Visita a productor")}</select></div>
     <div class="field"><label for="ag-cli" id="ag-cli-l">Cliente</label><input id="ag-cli" data-ac="1" value="${esc(a.cliente || "")}" autocomplete="off"></div>
+    <div class="field"><label for="ag-lugar">Lugar</label><input id="ag-lugar" value="${esc(a.lugar || "")}" placeholder="Predio, oficina, recinto, dirección…"></div>
     <div class="field"><label for="ag-con" id="ag-con-l">Nombre del contacto</label><input id="ag-con" value="${esc(a.contacto || "")}"></div>
     <div class="field"><label for="ag-tel">Teléfono</label><input id="ag-tel" type="tel" inputmode="tel" value="${esc(a.telefono || "")}" placeholder="+56 9 1234 5678"></div>
     <div class="two"><div class="field" style="flex:1;min-width:140px"><label for="ag-zona">Zona</label><select id="ag-zona"><option value="">Seleccionar…</option>${opt(ZONAS, a.zona)}</select></div>
@@ -2506,9 +2507,11 @@ function agModal(a) {
     const m = f ? mondayOf(f) : mondayOf(todayISO()); $("#ag-chips").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(m, i); return `<button type="button" class="chip" data-ag="pickday" data-d="${d}" aria-pressed="${d === f}">${DIAS_ES[i].slice(0, 3)} ${d.slice(8)}</button>`; }).join(""); };
   const coh = () => { const t = $("#ag-co").value.trim(), h = $("#ag-cohint"); if (!t) { h.textContent = ""; return; } const p = parseCoords(t); h.textContent = p ? `Ubicación reconocida (${nearestRegion(p.lat).n}).` : "No se reconoce. Usa el formato -36.827, -73.050 (dentro de Chile)."; };
   const tipoUpd = () => { const p = $("#ag-tipo").value === "Visita a productor", ci = $("#ag-cli");
-    $("#ag-cli-l").textContent = p ? "Cliente" : "Nombre de la actividad"; ci.placeholder = p ? "" : "Ej: Día de campo variedades nuevas, Seminario de berries, Expo…";
+    const tv = $("#ag-tipo").value;
+    $("#ag-cli-l").textContent = p ? "Cliente" : tv === "Visita" ? "Visita a (persona, empresa o institución)" : tv === "Reunión" ? "Reunión con / tema" : "Nombre de la actividad";
+    ci.placeholder = p ? "" : tv === "Visita" ? "Ej: INIA Raihuén, proveedor, laboratorio…" : tv === "Reunión" ? "Ej: Gerencia Comercial, equipo de ventas…" : "Ej: Día de campo variedades nuevas, Seminario de berries, Expo…";
     if (p) ci.dataset.ac = "1"; else { delete ci.dataset.ac; acHide(); }
-    $("#ag-con-l").textContent = p ? "Nombre del contacto" : "Organizador / contacto"; $("#ag-ciudad-l").textContent = p ? "Ciudad / comuna" : "Lugar / ciudad"; $("#ag-mot-f").hidden = !p; };
+    $("#ag-con-l").textContent = p ? "Nombre del contacto" : "Organizador / contacto"; $("#ag-mot-f").hidden = !p; };
   $("#ag-tipo").addEventListener("change", tipoUpd); tipoUpd();
   $("#ag-fecha").addEventListener("input", dow); $("#ag-co").addEventListener("input", coh); dow(); coh();
   $("#ag-cli").addEventListener("change", () => { if ($("#ag-tipo").value !== "Visita a productor") return; const o = agFromClient($("#ag-cli").value.trim()); const set = (id, v) => { const e = $(id); if (e && !e.value && v) e.value = v; }; set("#ag-con", o.contacto); set("#ag-ciudad", o.ciudad); set("#ag-zona", o.zona); set("#ag-co", o.coords); coh(); });
@@ -2519,7 +2522,7 @@ async function agSave(id) {
   if (!cli) { toast(prod ? "Indica el cliente." : "Indica el nombre de la actividad."); return; } if (!fecha) { toast("Elige la fecha."); return; }
   const co = g("#ag-co"), p = co ? parseCoords(co) : null; if (co && !p) { toast("Las coordenadas no se reconocen."); return; }
   const base = id ? S.agenda.find(x => x.id === id) : null;
-  const doc = { ...(base ? stripAg(base) : { estado: "pendiente", creado: Date.now() }), prog: true, cliente: cli, contacto: g("#ag-con"), telefono: g("#ag-tel"), zona: $("#ag-zona").value, ciudad: g("#ag-ciudad"), fecha, hora: $("#ag-hora").value, tipoAct, motivo: prod ? $("#ag-mot").value : tipoAct, detalle: g("#ag-det"), lat: p ? p.lat : null, lng: p ? p.lng : null, fotos: [], actualizado: Date.now() };
+  const doc = { ...(base ? stripAg(base) : { estado: "pendiente", creado: Date.now() }), prog: true, cliente: cli, contacto: g("#ag-con"), telefono: g("#ag-tel"), zona: $("#ag-zona").value, ciudad: g("#ag-ciudad"), lugar: g("#ag-lugar"), fecha, hora: $("#ag-hora").value, tipoAct, motivo: prod ? $("#ag-mot").value : tipoAct, detalle: g("#ag-det"), lat: p ? p.lat : null, lng: p ? p.lng : null, fotos: [], actualizado: Date.now() };
   try { await saveDoc(id || null, doc, []); } catch (e) { toast("No se pudo guardar la visita programada."); return; }
   const m = $("#ag-modal"); if (m) m.remove(); S.ag.week = mondayOf(fecha); recompute(); renderAgenda(); toast(prod ? "Visita programada guardada" : "Actividad programada guardada");
 }
@@ -2563,7 +2566,7 @@ document.addEventListener("click", async ev => {
   else if (a && k === "del") { if (t.dataset.armed) { try { await deleteVisit(a); } catch (e) { } renderAgenda(); } else { t.dataset.armed = "1"; t.textContent = "¿Seguro? Toca otra vez"; setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.textContent = "Eliminar"; } }, 3500); } }
   else if (k === "ruta") { show("ruta"); rtLoadDay(t.dataset.date); }
   else if (a && k === "registrar" && !isProdAct(a)) {
-    const base = { ev: true, tipoEvento: TIPOS_EVENTO.includes(a.tipoAct) ? a.tipoAct : "Otro", nombre: a.cliente, organizador: a.contacto || "", lugar: a.ciudad || "", fecha: a.fecha <= todayISO() ? a.fecha : todayISO(), agId: a.id, notas: a.detalle || "" };
+    const base = { ev: true, tipoEvento: TIPOS_EVENTO.includes(a.tipoAct) ? a.tipoAct : "Otro", nombre: a.cliente, organizador: a.contacto || "", lugar: [a.lugar, a.ciudad].filter(Boolean).join(", "), fecha: a.fecha <= todayISO() ? a.fecha : todayISO(), agId: a.id, notas: a.detalle || "" };
     if (a.lat != null) Object.assign(base, { lat: a.lat, lng: a.lng, coordAprox: false, coordFuente: "manual", region: nearestRegion(a.lat).n });
     openForm(base);
   }
