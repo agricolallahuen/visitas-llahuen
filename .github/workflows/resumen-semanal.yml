@@ -1,5 +1,5 @@
 name: Resumen semanal de visitas
-run-name: Resumen semanal de visitas${{ inputs.solo_pdf && ' (solo PDF)' || '' }}
+run-name: Resumen semanal de visitas${{ inputs.solo_pdf && ' (solo PDF)' || '' }}${{ inputs.enviar_a != '' && inputs.enviar_a != null && ' (solo PDF a un correo)' || '' }}
 
 on:
   schedule:
@@ -16,6 +16,10 @@ on:
         description: "Solo generar el PDF (sin enviar correo); queda para descargar en la ejecución"
         type: boolean
         default: false
+      enviar_a:
+        description: "Enviar solo a este correo en vez de los destinatarios de siempre (opcional)"
+        type: string
+        default: ""
 
 jobs:
   resumen:
@@ -68,7 +72,7 @@ jobs:
           TEAM_CODE: ${{ secrets.TEAM_CODE }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_TO: ${{ inputs.enviar_a != '' && inputs.enviar_a || secrets.MAIL_TO }}
           SOLO_PDF: ${{ inputs.solo_pdf && '1' || '' }}
         run: python reporte/resumen_semanal.py
 
