@@ -160,6 +160,33 @@ def img_flow(data_url, ancho_cm, alto_max_cm):
         return None
 
 
+FOTO_GENERAL = "Apariencia general predio"
+FOTOS_PROBLEMA = {"Problemas detectados", "Daño de plaga", "Daño de enfermedad", "Daño por helada",
+                  "Fallas / mortalidad", "Amarillamiento / clorosis", "Marchitez / estrés hídrico", "Planta débil"}
+
+
+def elegir_fotos(vs, n=3):
+    """Fotos del detalle por productor: 1 foto general del predio y luego las de reclamo.
+
+    Si el productor tiene reclamo y faltan fotos de categoría "Reclamo", se completan con fotos de
+    problemas (daños, fallas, etc.); si aún faltan, con las demás fotos (primero las que tienen descripción).
+    """
+    fs = [f for v in vs for f in v["fotos"] if f.get("id")]
+    con_reclamo = any(d.get("tipo") == "Reclamo" for v in vs for d in v["destacados"])
+    orden = lambda f: (not f.get("desc"),)  # noqa: E731
+    general = sorted([f for f in fs if f.get("cat") == FOTO_GENERAL], key=orden)[:1]
+    reclamo = sorted([f for f in fs if f.get("cat") == "Reclamo"], key=orden)
+    problema = sorted([f for f in fs if f.get("cat") in FOTOS_PROBLEMA], key=orden) if con_reclamo else []
+    usadas = {f["id"] for f in general + reclamo + problema}
+    resto = sorted([f for f in fs if f["id"] not in usadas and f.get("cat") != FOTO_GENERAL],
+                   key=lambda f: (not f.get("desc"), not f.get("cat")))
+    sel = []
+    for f in general + reclamo + problema + resto:
+        if f["id"] not in {x["id"] for x in sel}:
+            sel.append(f)
+    return sel[:n]
+
+
 VARIEDADES_BASE = ["Camarosa", "Camino Real", "Fronteras", "Adelanto", "Merced", "Belvedere", "Castaic",
                    "San Andreas", "Albion", "Monterey", "Cabrillo", "Alturas", "Portola", "Artesia",
                    "Carpinteria", "Sweet Carolina"]
@@ -362,13 +389,35 @@ def construir(hoy):
                 filas.append([fdate(v.get("fecha")), v.get("cliente", ""), v.get("medio") or "—", reg_txt])
             el.append(tabla(filas, [2.3, 3.6, 2.8, 8.4]))
         if eventos:
-            el.append(Paragraph("Eventos y actividades (no son visitas a productor)", H3))
+            tit_ev = Paragraph("Eventos y actividades (no son visitas a productor)", H3)
             filas = [["Fecha", "Tipo", "Evento", "Lugar", "Comentarios"]]
             for e in eventos:
                 com = " ".join(x for x in [e.get("notas"), e.get("puntos"), e.get("oportunidades")] if x) or "—"
                 filas.append([fdate(e.get("fecha")), e.get("tipoEvento") or "Evento", e.get("nombre") or "",
                               " / ".join(x for x in [e.get("lugar"), e.get("region")] if x) or "—", com])
-            el.append(tabla(filas, [2.4, 2.4, 3.5, 2.9, 5.9]))
+            # Fotos de cada actividad en una columna al lado del cuadro (hasta 2 por actividad).
+            ev_fotos = [sorted([f for f in e["fotos"] if f.get("id")], key=lambda f: not f.get("desc"))[:2]
+                        for e in eventos]
+            datos_ev = cargar_fotos({f["id"] for fs in ev_fotos for f in fs})
+            t = tabla(filas, [2.3, 2.0, 2.8, 2.3, 4.3])
+            data = t._cellvalues
+            data[0].append(Paragraph("Fotos", HDR))
+            for i, fs in enumerate(ev_fotos, start=1):
+                cel = []
+                for f in fs:
+                    im = img_flow(datos_ev[f["id"]], 3.1, 2.6) if f["id"] in datos_ev else None
+                    if im is not None:
+                        cel.append(im)
+                        if f.get("desc"):
+                            cel.append(Paragraph(esc(f["desc"]), PS))
+                        cel.append(Spacer(1, 3))
+                data[i].append(cel or Paragraph("Sin fotos", PS))
+            te = Table(data, colWidths=[a * cm for a in [2.3, 2.0, 2.8, 2.3, 4.3, 3.4]], repeatRows=1)
+            te.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                    ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDD3C8")),
+                                    ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                                    ("BACKGROUND", (0, 0), (-1, 0), VERDE)]))
+            el.append(KeepTogether([tit_ev, te]))
 
         # gráficos
         el.append(Paragraph("Gráficos", H2))
@@ -446,11 +495,7 @@ def construir(hoy):
         # detalle por productor
         el.append(PageBreak())
         el.append(Paragraph("Detalle por productor", H2))
-        fotos_sel = {}
-        for nombre, vs in productores.items():
-            fs = [f for v in vs for f in v["fotos"] if f.get("id")]
-            fs.sort(key=lambda f: (not f.get("desc"), not f.get("cat")))
-            fotos_sel[nombre] = fs[:3]
+        fotos_sel = {nombre: elegir_fotos(vs) for nombre, vs in productores.items()}
         datos_foto = cargar_fotos({f["id"] for fs in fotos_sel.values() for f in fs})
         for nombre, vs in productores.items():
             bloque = [Paragraph(esc(nombre), H3)]

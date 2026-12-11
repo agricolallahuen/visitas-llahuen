@@ -1,4 +1,5 @@
 name: Resumen semanal de visitas
+run-name: Resumen semanal de visitas${{ inputs.solo_pdf && ' (solo PDF)' || '' }}
 
 on:
   schedule:
@@ -9,7 +10,12 @@ on:
     # Corren ambos y el primer paso deja seguir solo el que corresponde a las 15:00 de Chile.
     - cron: "0 18 * * 5"
     - cron: "0 19 * * 5"
-  workflow_dispatch: {}   # botón "Run workflow" para generarlo a mano
+  workflow_dispatch:      # botón "Run workflow" para generarlo a mano
+    inputs:
+      solo_pdf:
+        description: "Solo generar el PDF (sin enviar correo); queda para descargar en la ejecución"
+        type: boolean
+        default: false
 
 jobs:
   resumen:
@@ -34,7 +40,7 @@ jobs:
           # ¿Ya se envió en las últimas 20 horas con "Run workflow"? Entonces este respaldo no envía.
           DESDE=$(( $(date +%s) - 20*3600 ))
           FECHAS=$(gh api "repos/${{ github.repository }}/actions/workflows/resumen-semanal.yml/runs?event=workflow_dispatch&status=success&per_page=20" \
-                   --jq '.workflow_runs[].created_at' 2>/dev/null || true)
+                   --jq '.workflow_runs[] | select(.display_title | contains("solo PDF") | not) | .created_at' 2>/dev/null || true)
           for F in $FECHAS; do
             if [ "$(date -d "$F" +%s)" -ge "$DESDE" ]; then
               echo "Ya se envió hoy; el respaldo no envía."; echo "ok=0" >> "$GITHUB_OUTPUT"; exit 0
@@ -63,4 +69,13 @@ jobs:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+          SOLO_PDF: ${{ inputs.solo_pdf && '1' || '' }}
         run: python reporte/resumen_semanal.py
+
+      - name: Guardar el PDF para descargar (solo PDF)
+        if: steps.hora.outputs.ok == '1' && inputs.solo_pdf
+        uses: actions/upload-artifact@v4
+        with:
+          name: resumen-semanal
+          path: Resumen_visitas_Llahuen_*.pdf
+          retention-days: 7
