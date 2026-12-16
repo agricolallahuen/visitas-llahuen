@@ -386,14 +386,16 @@ body.dbwide .wrap { max-width: 1380px; }
 .mp-sub { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .mp-vars { margin: 0 0 4px; padding-left: 16px; }
 .mp-vars li { margin: 1px 0; }
+.mp-ops li { margin: 3px 0; overflow-wrap: anywhere; }
 .mp-rec { color: var(--berry); font-weight: 600; }
 .mp-aprox { font-size: 12px; background: var(--berry-soft); color: var(--ink); border-radius: 8px; padding: 4px 6px; }
 .mp-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .mp-acts .btn { min-height: 34px; padding: 4px 10px; font-size: 13px; }
 .leaflet-tooltip.mp-tip { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
-.leaflet-tooltip-top.mp-tip::before { border-top-color: var(--surface); }
+.leaflet-tooltip.mp-tip::before { display: none; }
 .mp-pop .leaflet-popup-content-wrapper, .mp-pop .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
 .mp-pop .leaflet-popup-content { margin: 12px 14px; }
+.mp-pop .mp-ops { max-height: 180px; overflow-y: auto; }
 .mp-pop a { color: var(--leaf); }
 .mp-rlab span { display: block; transform: translate(-50%, -50%); white-space: nowrap; font-size: calc(13px * var(--mpfs, 1)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #2D3A31; opacity: .7; text-shadow: 0 0 3px #fff, 0 0 6px #fff; pointer-events: none; }
 .mp-city { pointer-events: none; }
@@ -1395,7 +1397,7 @@ function renderDest() {
       ${d.repo ? `<input type="number" min="0" step="1" inputmode="numeric" data-i="${i}" data-k="repoCant" value="${esc(d.repoCant ?? "")}" placeholder="Cantidad de plantas a reponer" aria-label="Cantidad de plantas a reponer">${vsel(i, "repoVar", d.repoVar || "", "Variedad a reponer", "Variedad a reponer: la misma del reclamo")}` : ""}
       <label class="chk"><input type="checkbox" data-i="${i}" data-k="ventas" ${d.ventas ? "checked" : ""}> Coordinado con Ventas</label>
       <input type="text" data-i="${i}" data-k="resolucion" value="${esc(d.resolucion || "")}" placeholder="Acción o resolución" aria-label="Resolución"></div>`;
-    if (d.tipo === "Oportunidad") extra = `<div class="dextra">${vsel(i, "variedad", d.variedad || "", "Variedad de la oportunidad", "Variedad: general / sin indicar")}${sel(i, "sub", SUBS, d.sub, "Tipo de oportunidad")}${sel(i, "estado", OPORT_ESTADOS, d.estado, "Estado de la oportunidad")}</div>`;
+    if (d.tipo === "Oportunidad") extra = `<div class="dextra">${vsel(i, "variedad", d.variedad || "", "Variedad de la oportunidad", "Variedad: general / sin indicar")}${sel(i, "sub", SUBS, d.sub, "Tipo de oportunidad")}${sel(i, "estado", OPORT_ESTADOS, d.estado, "Estado de la oportunidad")}<input type="text" inputmode="decimal" autocomplete="off" data-dec="1" data-i="${i}" data-k="ha" value="${esc(d.ha || "")}" placeholder="Hectáreas (opcional)" aria-label="Hectáreas de la oportunidad"></div>`;
     return `<div class="dest"><select data-i="${i}" data-k="tipo" aria-label="Tipo de punto">${TIPOS_DEST.map(t => `<option ${t === d.tipo ? "selected" : ""}>${t}</option>`).join("")}</select>
       <textarea data-i="${i}" data-k="texto" style="min-height:60px" aria-label="Detalle" placeholder="${d.tipo === "Reclamo" ? "Describe el reclamo y sus antecedentes" : d.tipo === "Oportunidad" ? "Qué oportunidad comercial viste" : "Detalle"}">${esc(d.texto)}</textarea>
       <button class="btn danger" data-act="rmdest" data-i="${i}" aria-label="Quitar punto">✕</button>${extra}</div>`;
@@ -1703,6 +1705,7 @@ function gestOport() {
       <div>${esc(it.d.texto)}</div>${casoExtra(it)}
       <div class="by">${nameLink(it.v)} · ${esc(it.v.region)} · ${fmtD(it.v.fecha)}${it.v.variedades.length ? " · " + esc(it.v.variedades.join(", ")) : ""}</div>
       <div class="rec-ctl"><select data-gact="dest" data-id="${it.v.id}" data-i="${it.i}" data-k="estado" aria-label="Estado">${OPORT_ESTADOS.map(t => `<option ${t === it.d.estado ? "selected" : ""}>${t}</option>`).join("")}</select>
+        <label class="small" style="display:flex;align-items:center;gap:6px">Hectáreas <input type="text" inputmode="decimal" autocomplete="off" data-dec="1" style="width:90px;min-width:0" data-gact="dest" data-id="${it.v.id}" data-i="${it.i}" data-k="ha" value="${esc(it.d.ha || "")}" placeholder="—" aria-label="Hectáreas de la oportunidad"></label>
         ${e === "Detectada" ? `<button class="btn primary" data-act="derivar" data-id="${it.v.id}" data-i="${it.i}">Derivar a Ventas</button>` : `<button class="btn" data-act="aviso" data-id="${it.v.id}" data-i="${it.i}">Copiar aviso</button>`}</div>
     </div>`).join("");
   }).join("");
@@ -2217,8 +2220,8 @@ function exportReclamos() {
   saveCsv(`reclamos-llahuen-${todayISO()}.csv`, [head, ...reclamosOf(gAll()).sort((a, b) => b.v.fecha.localeCompare(a.v.fecha)).map(x => [x.v.fecha, x.v.cliente, isEstr(x.v.cliente) ? "Sí" : "", zonaV(x.v), x.v.region, x.v.variedades.join(", "), x.d.categoria, x.d.texto, x.d.estado, x.d.ventas ? "Sí" : "No", x.d.resolucion, x.d.variedad || "", x.d.repo ? "Sí" : "No", x.d.repo ? (Number(x.d.repoCant) || 0) : "", x.d.repo ? (x.d.repoVar || x.d.variedad || "") : "", rg.has(x.v.id + "#" + x.i) ? "Sí" : "", x.v.caso ? "Sin visita" + (x.v.medio ? " · " + x.v.medio : "") : "Visita", x.d.respuesta || "", x.d.accion || ""])]);
 }
 function exportOport() {
-  const head = ["Fecha", "Cliente", "Estratégico", "Zona", "Región", "Variedades", "Tipo", "Detalle", "Estado", "Derivada a Ventas", "Origen", "Respuesta", "Acción a tomar"];
-  saveCsv(`oportunidades-llahuen-${todayISO()}.csv`, [head, ...oportOf(gAll()).sort((a, b) => b.v.fecha.localeCompare(a.v.fecha)).map(x => [x.v.fecha, x.v.cliente, isEstr(x.v.cliente) ? "Sí" : "", zonaV(x.v), x.v.region, x.v.variedades.join(", "), x.d.sub, x.d.texto, x.d.estado, x.d.derivadaFecha || "", x.v.caso ? "Sin visita" + (x.v.medio ? " · " + x.v.medio : "") : "Visita", x.d.respuesta || "", x.d.accion || ""])]);
+  const head = ["Fecha", "Cliente", "Estratégico", "Zona", "Región", "Variedades", "Tipo", "Detalle", "Hectáreas", "Estado", "Derivada a Ventas", "Origen", "Respuesta", "Acción a tomar"];
+  saveCsv(`oportunidades-llahuen-${todayISO()}.csv`, [head, ...oportOf(gAll()).sort((a, b) => b.v.fecha.localeCompare(a.v.fecha)).map(x => [x.v.fecha, x.v.cliente, isEstr(x.v.cliente) ? "Sí" : "", zonaV(x.v), x.v.region, x.v.variedades.join(", "), x.d.sub, x.d.texto, x.d.ha || "", x.d.estado, x.d.derivadaFecha || "", x.v.caso ? "Sin visita" + (x.v.medio ? " · " + x.v.medio : "") : "Visita", x.d.respuesta || "", x.d.accion || ""])]);
 }
 function exportTable() {
   const t = $("#repout table"); if (!t) { toast("Este reporte no es una tabla. Usa Copiar o Guardar."); return; }
@@ -3062,11 +3065,12 @@ function casoModal(c) {
     <div class="field"><label>Variedades (elige una o más)</label><div class="chips" id="cs-vars">${vars.map(n => `<button type="button" class="chip" data-csv="1" data-v="${esc(n)}" aria-pressed="${dvars(d).includes(n)}">${esc(n)}</button>`).join("")}</div></div>
     <div class="field"><label for="cs-mot">Motivo</label><textarea id="cs-mot" rows="3" placeholder="¿Qué planteó o qué se detectó?">${esc(d.texto || "")}</textarea></div>
     <div class="field" id="cs-subw"><label for="cs-sub" id="cs-sublbl">Categoría</label><select id="cs-sub"></select></div>
+    <div class="field" id="cs-haw"><label for="cs-ha">Hectáreas de la oportunidad (opcional)</label><input type="text" id="cs-ha" data-dec="1" inputmode="decimal" autocomplete="off" value="${esc(d.ha || "")}"></div>
     <div class="field"><label for="cs-resp">Respuesta dada al productor</label><textarea id="cs-resp" rows="2">${esc(d.respuesta || "")}</textarea></div>
     <div class="field"><label for="cs-acc">Acción a tomar</label><textarea id="cs-acc" rows="2">${esc(d.accion || "")}</textarea></div>
     <div class="two"><button class="btn primary" data-cs="save" data-id="${c.id || ""}">Guardar</button><button class="btn ghost" data-cs="close">Cancelar</button></div></div>`;
   document.body.appendChild(el);
-  const sync = () => { const t = $("#cs-tipo").value, w = $("#cs-subw"), sel = $("#cs-sub");
+  const sync = () => { const t = $("#cs-tipo").value, w = $("#cs-subw"), sel = $("#cs-sub"); $("#cs-haw").hidden = t !== "Oportunidad";
     if (t === "Riesgo") { w.hidden = true; return; } w.hidden = false;
     const L = t === "Reclamo" ? CATEGORIAS : SUBS, cur = t === "Reclamo" ? d.categoria : d.sub;
     $("#cs-sublbl").textContent = t === "Reclamo" ? "Categoría del reclamo" : "Tipo de oportunidad"; sel.innerHTML = opt(L, cur); };
@@ -3080,7 +3084,7 @@ async function casoSave(id) {
   const keep = bd.tipo === tipo ? bd : {};
   let dest = { ...keep, tipo, texto: mot, variedad, variedades: vars, respuesta: g("#cs-resp"), accion: g("#cs-acc") };
   if (tipo === "Reclamo") dest = { categoria: $("#cs-sub").value, estado: keep.estado || "Abierto", ventas: !!keep.ventas, resolucion: keep.resolucion || "", ...dest, categoria: $("#cs-sub").value };
-  else if (tipo === "Oportunidad") dest = { estado: keep.estado || "Detectada", ...dest, sub: $("#cs-sub").value };
+  else if (tipo === "Oportunidad") dest = { estado: keep.estado || "Detectada", ...dest, sub: $("#cs-sub").value, ha: g("#cs-ha") };
   else dest = { estado: keep.estado || "Vigente", ...dest };
   const prev = base ? (({ id: _i, _local, ...r }) => r)(base) : { creado: Date.now(), fotos: [], etapas: [], evalVar: {} };
   const doc = { ...prev, caso: true, fecha, cliente: cli, medio: $("#cs-medio").value, region: prev.region || "", comuna: prev.comuna || "", variedades: vars, estrategico: isEstr(cli), destacados: [dest], actualizado: Date.now() };
@@ -3877,11 +3881,21 @@ function mpCss() {
   add(0);
 }
 const mpNum = x => { const n = Number(x); return x !== "" && x != null && isFinite(n) ? n : null; };
-const mpKm = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; };
-const mpTowns = () => (window.CL_GEO && window.CL_GEO.t) || [];
-function mpCerca(p) {
-  if (p.aprox || p.lat == null) return [];
-  return mpTowns().map(t => ({ n: t[0], km: mpKm(p.lat, p.lng, t[1], t[2]) })).sort((a, b) => a.km - b.km).slice(0, 3);
+function opHa(d) {
+  if (Number(d.ha) > 0) return { n: Number(d.ha), nota: false };
+  const t = [...String(d.texto || "").matchAll(/(\d+(?:[.,]\d+)?)\s*(?:há|ha|has|hás|hect[aá]reas?)(?![a-záéíóúñ])/gi)].map(m => Number(m[1].replace(",", "."))).filter(n => n > 0);
+  return t.length === 1 ? { n: t[0], nota: true } : null; // con varias cifras no se adivina cuál es la de la oportunidad
+}
+function mpOps(k) {
+  return oportOf(gAll().filter(v => v.cliente && norm(v.cliente) === k)).filter(x => x.d.estado !== "Cerrada").sort((a, b) => String(b.v.fecha || "").localeCompare(String(a.v.fecha || "")));
+}
+function mpOpsHtml(p, full) {
+  const L = p.ops || []; if (!L.length) return `<div class="mp-sub">Oportunidades</div><p class="muted small" style="margin:0 0 4px">Sin oportunidades abiertas</p>`;
+  const n = full ? L.length : 4, cut = t => t.length > 90 ? t.slice(0, 88).trimEnd() + "…" : t;
+  return `<div class="mp-sub">Oportunidades (${L.length})</div><ul class="mp-vars mp-ops">${L.slice(0, n).map(({ d }) => {
+    const h = opHa(d), va = dvars(d);
+    return `<li><b>${esc(va.join(", ") || "Variedad sin indicar")}</b> · ${h ? `<b>${nfmt(h.n)} ha</b>${h.nota ? ' <span class="muted">(según la nota)</span>' : ""}` : '<span class="muted">ha sin indicar</span>'}<div class="muted small">${esc([d.sub, d.estado].filter(Boolean).join(" · "))}</div>${d.texto && (full || !va.length || !h) ? `<div class="small">${esc(full ? d.texto : cut(d.texto))}</div>` : ""}</li>`;
+  }).join("")}</ul>${L.length > n ? `<div class="muted small">y ${L.length - n} más: haz clic en el punto para verlas</div>` : ""}`;
 }
 function mpProductores() {
   return clientsOf(S.visits.filter(v => v.cliente && v.fecha)).map(c => {
@@ -3898,7 +3912,7 @@ function mpProductores() {
     if (gps) { lat = +gps.lat; lng = +gps.lng; } else if (r) { lat = r.lat; lng = r.lng; aprox = true; }
     return { nombre: c.nombre, k: norm(c.nombre), predio: pick(v => v.predio) || (dr && dr[4]) || "", contacto: pick(v => v.contacto),
       comuna: pick(v => v.comuna) || (dr ? tcase(dr[2] || "") : ""), region: reg, zona: zonaV(u), estr: isEstr(c.nombre), sup, vars, estado,
-      etapa: u.etapa || "", lat, lng, aprox, nv: vs.length, ultima: u.fecha, rec: vs.reduce((s, v) => s + openRecCount(v), 0), op: vs.reduce((s, v) => s + countTipo(v, "Oportunidad"), 0) };
+      etapa: u.etapa || "", lat, lng, aprox, nv: vs.length, ultima: u.fecha, rec: vs.reduce((s, v) => s + openRecCount(v), 0), ops: mpOps(norm(c.nombre)) };
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 const mpSupOk = (p, r) => { if (!r) return true; const [a, b] = r.split("-"), s = p.sup || 0; return s >= Number(a) && (b === "" || s < Number(b)); };
@@ -3911,16 +3925,14 @@ function mpFilter(P, skip) {
 const mpCol = p => S.mp.color === "estado" ? (ESTCOL[p.estado] || "#8A948C") : (ZCOL[p.zona] || "#8A948C");
 const mpRad = p => Math.max(7, Math.min(20, 6 + Math.sqrt(p.sup || 0) * 1.5));
 const mpPl = (n, s, p) => n + " " + (n === 1 ? s : p);
-const mpKmTxt = k => k < 1 ? "menos de 1 km" : nfmt(k, 0) + " km";
 function mpCard(p, full) {
   const vars = p.vars.length ? `<ul class="mp-vars">${p.vars.map(x => `<li><b>${esc(x.n)}</b>${ftTag(x.n, {})}${x.ha ? " · " + nfmt(x.ha) + " ha" : ""}${x.anios ? " · " + x.anios + " año" : ""}${x.estado ? ` · <span style="color:${ESTCOL[x.estado] || "inherit"}">${esc(x.estado)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted small" style="margin:4px 0">Sin variedades registradas</p>`;
-  const cerca = full ? mpCerca(p) : [];
   return `<div class="mp-card"><div class="mp-h"><b>${esc(p.nombre)}</b>${p.estr ? '<span class="mp-estr">Estratégico</span>' : ""}</div>
     <div class="muted small">${esc([p.predio, p.comuna, p.region].filter(Boolean).join(" · ")) || "Sin ubicación indicada"}</div>
     <div class="mp-kv"><span><b>${p.sup ? nfmt(p.sup) + " ha" : "—"}</b>superficie</span><span><b>${p.nv}</b>${p.nv === 1 ? "visita" : "visitas"}</span>${full && p.estado ? `<span><b style="color:${ESTCOL[p.estado] || "inherit"}">${esc(p.estado)}</b>estado</span>` : ""}</div>
     <div class="mp-sub">Variedades</div>${vars}
-    ${cerca.length ? `<div class="small"><span class="muted">Ciudades cercanas:</span> ${cerca.map(c => `${esc(c.n)} (${mpKmTxt(c.km)})`).join(" · ")}</div>` : ""}
-    <div class="muted small">Última visita: ${fmtD(p.ultima)}${p.etapa ? " · " + esc(p.etapa) : ""}${p.rec ? ` · <span class="mp-rec">${mpPl(p.rec, "reclamo abierto", "reclamos abiertos")}</span>` : ""}${p.op ? " · " + mpPl(p.op, "oportunidad", "oportunidades") : ""}</div>
+    ${mpOpsHtml(p, full)}
+    <div class="muted small">Última visita: ${fmtD(p.ultima)}${p.etapa ? " · " + esc(p.etapa) : ""}${p.rec ? ` · <span class="mp-rec">${mpPl(p.rec, "reclamo abierto", "reclamos abiertos")}</span>` : ""}</div>
     ${p.aprox ? `<div class="mp-aprox">Ubicación aproximada: capital de la región, porque falta la coordenada del predio.</div>` : ""}
     ${full ? `${p.contacto ? `<div class="muted small">Contacto: ${esc(p.contacto)}</div>` : ""}<div class="mp-acts"><button type="button" class="btn" data-act="cliente" data-v="${esc(p.nombre)}">Ver sus visitas</button>${!p.aprox ? `<span class="small">${navLinks(p)}</span>` : ""}</div>` : ""}</div>`;
 }
@@ -4017,6 +4029,13 @@ function mpLabels() {
   }
   if (!MP.map.hasLayer(MP.ciu)) MP.ciu.addTo(MP.map);
 }
+function mpTipFit(e) { // que la tarjeta no quede cortada por el borde del mapa ni por la barra de abajo
+  const el = e.tooltip.getElement(); if (!el) return; el.style.marginTop = "";
+  const r = el.getBoundingClientRect(), c = MP.map.getContainer().getBoundingClientRect(), nav = document.querySelector("nav"), n = nav ? nav.getBoundingClientRect() : null;
+  const top = Math.max(c.top, 0) + 6, bot = Math.min(c.bottom, n && n.top > innerHeight / 2 ? n.top : innerHeight) - 6;
+  const dy = r.top < top || r.height > bot - top ? top - r.top : r.bottom > bot ? bot - r.bottom : 0;
+  if (dy) el.style.marginTop = dy + "px";
+}
 function mpPaint(refit) {
   const box = $("#mp-map"); if (!box || !window.L) return;
   if (MP.map && MP.map.getContainer() !== box) { try { MP.map.remove(); } catch (e) { } MP.map = null; }
@@ -4046,7 +4065,7 @@ function mpPaint(refit) {
   MP.layer.clearLayers(); MP.mk.clear();
   for (const p of [...V].sort((a, b) => (b.sup || 0) - (a.sup || 0))) {
     const m = L.circleMarker([p.lat, p.lng], { radius: mpRad(p), color: p.estr ? "#17251D" : "#FFFFFF", weight: p.estr ? 3 : 2, fillColor: mpCol(p), fillOpacity: p.aprox ? 0.4 : 0.92, dashArray: p.aprox ? "3 3" : null });
-    if (hover) { m.bindTooltip(mpCard(p, false), { direction: "top", className: "mp-tip", opacity: 1, offset: [0, -6] }); m.on("popupopen", () => m.closeTooltip()); }
+    if (hover) { m.bindTooltip(mpCard(p, false), { direction: "auto", className: "mp-tip", opacity: 1, offset: [10, 0] }); m.on("tooltipopen", mpTipFit); m.on("popupopen", () => m.closeTooltip()); }
     m.bindPopup(mpCard(p, true), { className: "mp-pop", maxWidth: 320, minWidth: 240 });
     m.addTo(MP.layer); MP.mk.set(p.k, m);
   }
