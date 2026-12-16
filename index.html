@@ -335,6 +335,84 @@ button.chip[aria-pressed="true"] .ft { color: inherit; border-color: currentColo
 :root[data-theme="dark"] { --dbh: #2B5A40; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dbh: #2B5A40; } }
 body.dbwide .wrap { max-width: 1380px; }
+#v-mapa { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
+#v-mapa[hidden] { display: none; }
+.mp-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-radius: 16px; padding: 16px 20px; color: #fff; background: linear-gradient(120deg, #1E4A33, var(--leaf) 65%, #3E8A5E); box-shadow: 0 4px 14px color-mix(in srgb, var(--leaf) 30%, transparent); }
+.mp-hero img { width: 74px; height: 74px; object-fit: contain; background: #fff; border-radius: 14px; padding: 6px; flex: none; }
+.mp-hero > div:not(.mp-hero-b) { flex: 1; min-width: 200px; }
+.mp-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(32px, 5vw, 50px); line-height: 1.02; color: #fff; }
+.mp-hero p { margin: 4px 0 0; font-size: 17px; opacity: .92; }
+.mp-hero-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.mp-hero-b .btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.35); }
+.mp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; }
+.mp-mapcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#mp-map { height: calc(100vh - 230px); min-height: 480px; border-radius: 12px; border: 1px solid var(--line); background: #cfe3ee; z-index: 0; }
+.mp-side { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; max-height: calc(100vh - 190px); min-height: 480px; overflow: auto; }
+.mp-t { margin: 0; font-family: var(--font-display); font-size: 20px; }
+.mp-side .field label { font-size: 11.5px; }
+.mp-side select, .mp-side input[type=search] { min-height: 38px; padding: 6px 10px; }
+.mp-f3 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.mp-f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.mp-more summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--leaf); padding: 4px 0; }
+.mp-more .chk { margin-top: 4px; }
+.mp-sum { display: flex; gap: 8px; }
+.mp-sum span { flex: 1; background: var(--leaf-soft); border-radius: 10px; padding: 6px 8px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; }
+.mp-sum b { font-size: 22px; color: var(--ink); font-family: var(--font-display); }
+.mp-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; padding: 0 4px; }
+.mp-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.mp-leg i, .mp-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; display: inline-block; }
+.mp-box { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.mp-box h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.mp-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mp-tb th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 3px 4px; }
+.mp-tb td { border-bottom: 1px solid var(--line); padding: 5px 4px; vertical-align: top; }
+.mp-tb .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mp-tb tbody tr { cursor: pointer; }
+.mp-tb tbody tr:hover { background: var(--surface-2); }
+.mp-tb tr.on { background: var(--leaf-soft); }
+.mp-tb tfoot td { font-weight: 700; border-bottom: 0; }
+.mp-tb small { display: block; color: var(--muted); font-size: 11.5px; }
+.mp-pro td:first-child { display: block; }
+.mp-pro .mp-dot { margin-right: 6px; vertical-align: -1px; }
+.mp-pro tr.ap .mp-dot { opacity: .45; }
+.mp-bar { display: block; height: 4px; background: var(--surface-2); border-radius: 2px; margin-top: 3px; }
+.mp-bar i { display: block; height: 100%; background: var(--leaf); border-radius: 2px; }
+.mp-card { font-size: 13px; line-height: 1.35; color: var(--ink); display: flex; flex-direction: column; gap: 4px; min-width: 220px; max-width: 300px; white-space: normal; }
+.mp-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+.mp-estr { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: var(--leaf-soft); color: var(--leaf); border-radius: 999px; padding: 1px 7px; }
+.mp-kv { display: flex; gap: 6px; margin: 4px 0; }
+.mp-kv span { flex: 1; background: var(--surface-2); border-radius: 8px; padding: 4px 6px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; }
+.mp-kv b { font-size: 14px; color: var(--ink); }
+.mp-sub { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mp-vars { margin: 0 0 4px; padding-left: 16px; }
+.mp-vars li { margin: 1px 0; }
+.mp-rec { color: var(--berry); font-weight: 600; }
+.mp-aprox { font-size: 12px; background: var(--berry-soft); color: var(--ink); border-radius: 8px; padding: 4px 6px; }
+.mp-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.mp-acts .btn { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.leaflet-tooltip.mp-tip { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.leaflet-tooltip-top.mp-tip::before { border-top-color: var(--surface); }
+.mp-pop .leaflet-popup-content-wrapper, .mp-pop .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
+.mp-pop .leaflet-popup-content { margin: 12px 14px; }
+.mp-pop a { color: var(--leaf); }
+.mp-rlab span { display: block; transform: translate(-50%, -50%); white-space: nowrap; font-size: calc(13px * var(--mpfs, 1)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #2D3A31; opacity: .7; text-shadow: 0 0 3px #fff, 0 0 6px #fff; pointer-events: none; }
+.mp-city { pointer-events: none; }
+.mp-city i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #2D3A31; border: 1px solid #fff; }
+.mp-city span { position: absolute; left: 6px; top: 0; transform: translateY(-55%); white-space: nowrap; font-size: calc(12px * var(--mpfs, 1)); color: #1d2620; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff; }
+.mp-city.big span { font-size: calc(13px * var(--mpfs, 1)); font-weight: 700; }
+.mp-city.own i { background: var(--berry); width: 8px; height: 8px; left: -4px; top: -4px; }
+.mp-city.own span { font-weight: 800; color: #7a1527; font-size: calc(13px * var(--mpfs, 1)); }
+.dbhero.mphero { background: linear-gradient(120deg, #1D4E6B, #2C7FB8 70%, #4A9BD0); box-shadow: 0 4px 14px rgba(44,127,184,.3); }
+.dbhero.mphero .dbhero-go { color: #1D4E6B; }
+@media (max-width: 1100px) { .mp-grid { grid-template-columns: minmax(0, 1fr) 330px; } }
+@media (max-width: 980px) {
+  .mp-grid { grid-template-columns: 1fr; }
+  #mp-map { height: 58vh; min-height: 340px; }
+  .mp-side { max-height: none; min-height: 0; overflow: visible; }
+  .mp-f3 { grid-template-columns: 1fr 1fr 1fr; }
+  .mp-hero img { width: 56px; height: 56px; }
+}
+@media (max-width: 560px) { .mp-f3 { grid-template-columns: 1fr; } .mp-hero-b { width: 100%; } }
 #v-dash { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
 #v-dash[hidden] { display: none; }
 .db-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -530,6 +608,7 @@ button.db-hr:hover .db-ht i { filter: brightness(1.1); }
   <section class="view" id="v-agenda" hidden></section>
   <section class="view" id="v-ruta" hidden></section>
   <section class="view" id="v-dash" hidden></section>
+  <section class="view" id="v-mapa" hidden></section>
 </div>
 
 <nav class="tabs" aria-label="Secciones">
@@ -897,10 +976,10 @@ const anchorDL = { async save({ filename, data }) {
 /* ===================== navegación ===================== */
 function show(view) {
   S.view = view;
-  for (const k of ["list", "detail", "form", "gest", "report", "agenda", "ruta", "dash"]) $("#v-" + k).hidden = k !== view;
-  const tabOf = view === "detail" ? "list" : view === "dash" ? "report" : view;
-  document.body.classList.toggle("dbwide", view === "dash");
-  try { if (view === "dash" && location.hash !== "#dashboard") history.replaceState(null, "", "#dashboard"); else if (view !== "dash" && location.hash === "#dashboard") history.replaceState(null, "", location.pathname + location.search); } catch (e) { }
+  for (const k of ["list", "detail", "form", "gest", "report", "agenda", "ruta", "dash", "mapa"]) $("#v-" + k).hidden = k !== view;
+  const tabOf = view === "detail" ? "list" : (view === "dash" || view === "mapa") ? "report" : view;
+  document.body.classList.toggle("dbwide", view === "dash" || view === "mapa");
+  try { const hs = { dash: "#dashboard", mapa: "#mapa" }[view]; if (hs && location.hash !== hs) history.replaceState(null, "", hs); else if (!hs && (location.hash === "#dashboard" || location.hash === "#mapa")) history.replaceState(null, "", location.pathname + location.search); } catch (e) { }
   for (const k of ["list", "form", "gest", "report", "agenda", "ruta"]) $("#t-" + k).setAttribute("aria-current", k === tabOf ? "true" : "false");
   window.scrollTo(0, 0);
   render(); saveUI();
@@ -941,6 +1020,7 @@ function render() {
   else if (S.view === "agenda") renderAgenda();
   else if (S.view === "ruta") renderRuta();
   else if (S.view === "dash") renderDash();
+  else if (S.view === "mapa") renderMapa();
 }
 
 /* ===================== lista ===================== */
@@ -1665,6 +1745,7 @@ function renderReport() {
     <div class="h-row"><h2>Reportes</h2>
       <div class="two"><button class="btn" data-act="csvtabla">Exportar esta tabla</button><button class="btn" data-act="csvall">Exportar visitas</button></div></div>
     <button type="button" class="dbhero" data-act="go" data-v="dash"><span class="dbhero-ic">${ico("chart")}</span><span class="dbhero-tx"><b>Dashboard de visitas</b><small>Indicadores, gráficos y mapa con filtros por año, mes, zona, región, productor y variedad</small></span><span class="dbhero-go">Abrir ›</span></button>
+    <button type="button" class="dbhero mphero" data-act="go" data-v="mapa"><span class="dbhero-ic">${ico("pin")}</span><span class="dbhero-tx"><b>Mapa de productores</b><small>Cada productor en su predio, con variedades, superficie y estado del cultivo</small></span><span class="dbhero-go">Abrir ›</span></button>
     <div class="grid2">
       <div class="field"><label for="r-desde">Desde</label><input type="date" id="r-desde" value="${esc(S.rep.desde)}"></div>
       <div class="field"><label for="r-hasta">Hasta</label><input type="date" id="r-hasta" value="${esc(S.rep.hasta)}"></div>
@@ -3781,13 +3862,246 @@ document.addEventListener("input", ev => {
   document.querySelectorAll('#v-dash .db-list[data-l="cliente"] .db-opt').forEach(b => { b.hidden = q && !b.dataset.n.includes(q); });
 });
 
+
+/* ===================== mapa de productores ===================== */
+const LIB_LEAF = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"];
+const CSS_LEAF = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"];
+const MP_SUP = [["", "Todas las superficies"], ["0-5", "Menos de 5 ha"], ["5-10", "5 a 10 ha"], ["10-20", "10 a 20 ha"], ["20-", "Más de 20 ha"]];
+const MP0 = () => ({ q: "", region: "", variedad: "", sup: "", estado: "", estr: false, rec: false, aprox: true, color: "zona", capa: "Relieve", lim: true, ciu: true });
+S.mp = Object.assign(MP0(), lsGet("mapa") || {});
+const MP = { map: null, layer: null, mk: new Map(), P: [], fitPend: true, reg: null, rlab: null, ciu: null };
+const mpSave = () => lsSet("mapa", S.mp);
+function mpCss() {
+  if (document.getElementById("leaf-css")) return;
+  const add = i => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = CSS_LEAF[i]; l.id = i ? "leaf-css" + i : "leaf-css"; if (i + 1 < CSS_LEAF.length) l.onerror = () => add(i + 1); document.head.appendChild(l); };
+  add(0);
+}
+const mpNum = x => { const n = Number(x); return x !== "" && x != null && isFinite(n) ? n : null; };
+const mpKm = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; };
+const mpTowns = () => (window.CL_GEO && window.CL_GEO.t) || [];
+function mpCerca(p) {
+  if (p.aprox || p.lat == null) return [];
+  return mpTowns().map(t => ({ n: t[0], km: mpKm(p.lat, p.lng, t[1], t[2]) })).sort((a, b) => a.km - b.km).slice(0, 3);
+}
+function mpProductores() {
+  return clientsOf(S.visits.filter(v => v.cliente && v.fecha)).map(c => {
+    const vs = c.visitas, u = c.ultima, rev = [...vs].reverse();
+    const pick = f => { for (const v of rev) { const x = f(v); if (x) return x; } return ""; };
+    const gps = rev.find(v => mpNum(v.lat) != null && mpNum(v.lng) != null && !v.coordAprox);
+    const vv = rev.find(v => (v.variedades || []).length) || u;
+    const vars = (vv.variedades || []).map(n => { const e = (vv.evalVar || {})[n] || {}; return { n, ha: Number(e.ha) > 0 ? Number(e.ha) : 0, estado: e.estado || "", anios: anioTxt(e.anios), ft: fotoper(n, vv) }; });
+    const reg = pick(v => v.region), r = regionOf(reg), dr = dirRow(c.nombre);
+    const sup = Number(pick(v => Number(v.superficie) > 0 ? String(v.superficie) : "")) || vars.reduce((s, x) => s + x.ha, 0);
+    const sc = vars.map(x => ESCORE[x.estado]).filter(Boolean);
+    const estado = sc.length ? Object.keys(ESCORE).find(k => ESCORE[k] === Math.min(...sc)) : (vv.estado || u.estado || "");
+    let lat = null, lng = null, aprox = false;
+    if (gps) { lat = +gps.lat; lng = +gps.lng; } else if (r) { lat = r.lat; lng = r.lng; aprox = true; }
+    return { nombre: c.nombre, k: norm(c.nombre), predio: pick(v => v.predio) || (dr && dr[4]) || "", contacto: pick(v => v.contacto),
+      comuna: pick(v => v.comuna) || (dr ? tcase(dr[2] || "") : ""), region: reg, zona: zonaV(u), estr: isEstr(c.nombre), sup, vars, estado,
+      etapa: u.etapa || "", lat, lng, aprox, nv: vs.length, ultima: u.fecha, rec: vs.reduce((s, v) => s + openRecCount(v), 0), op: vs.reduce((s, v) => s + countTipo(v, "Oportunidad"), 0) };
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+const mpSupOk = (p, r) => { if (!r) return true; const [a, b] = r.split("-"), s = p.sup || 0; return s >= Number(a) && (b === "" || s < Number(b)); };
+function mpFilter(P, skip) {
+  const F = S.mp, q = norm(F.q);
+  return P.filter(p => (!q || norm([p.nombre, p.comuna, p.predio, p.region, ...p.vars.map(x => x.n)].join(" ")).includes(q))
+    && (skip === "region" || !F.region || p.region === F.region) && (skip === "variedad" || !F.variedad || p.vars.some(x => x.n === F.variedad))
+    && (skip === "sup" || mpSupOk(p, F.sup)) && (!F.estado || p.estado === F.estado) && (!F.estr || p.estr) && (!F.rec || p.rec > 0));
+}
+const mpCol = p => S.mp.color === "estado" ? (ESTCOL[p.estado] || "#8A948C") : (ZCOL[p.zona] || "#8A948C");
+const mpRad = p => Math.max(7, Math.min(20, 6 + Math.sqrt(p.sup || 0) * 1.5));
+const mpPl = (n, s, p) => n + " " + (n === 1 ? s : p);
+const mpKmTxt = k => k < 1 ? "menos de 1 km" : nfmt(k, 0) + " km";
+function mpCard(p, full) {
+  const vars = p.vars.length ? `<ul class="mp-vars">${p.vars.map(x => `<li><b>${esc(x.n)}</b>${ftTag(x.n, {})}${x.ha ? " · " + nfmt(x.ha) + " ha" : ""}${x.anios ? " · " + x.anios + " año" : ""}${x.estado ? ` · <span style="color:${ESTCOL[x.estado] || "inherit"}">${esc(x.estado)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted small" style="margin:4px 0">Sin variedades registradas</p>`;
+  const cerca = full ? mpCerca(p) : [];
+  return `<div class="mp-card"><div class="mp-h"><b>${esc(p.nombre)}</b>${p.estr ? '<span class="mp-estr">Estratégico</span>' : ""}</div>
+    <div class="muted small">${esc([p.predio, p.comuna, p.region].filter(Boolean).join(" · ")) || "Sin ubicación indicada"}</div>
+    <div class="mp-kv"><span><b>${p.sup ? nfmt(p.sup) + " ha" : "—"}</b>superficie</span><span><b>${p.nv}</b>${p.nv === 1 ? "visita" : "visitas"}</span>${full && p.estado ? `<span><b style="color:${ESTCOL[p.estado] || "inherit"}">${esc(p.estado)}</b>estado</span>` : ""}</div>
+    <div class="mp-sub">Variedades</div>${vars}
+    ${cerca.length ? `<div class="small"><span class="muted">Ciudades cercanas:</span> ${cerca.map(c => `${esc(c.n)} (${mpKmTxt(c.km)})`).join(" · ")}</div>` : ""}
+    <div class="muted small">Última visita: ${fmtD(p.ultima)}${p.etapa ? " · " + esc(p.etapa) : ""}${p.rec ? ` · <span class="mp-rec">${mpPl(p.rec, "reclamo abierto", "reclamos abiertos")}</span>` : ""}${p.op ? " · " + mpPl(p.op, "oportunidad", "oportunidades") : ""}</div>
+    ${p.aprox ? `<div class="mp-aprox">Ubicación aproximada: capital de la región, porque falta la coordenada del predio.</div>` : ""}
+    ${full ? `${p.contacto ? `<div class="muted small">Contacto: ${esc(p.contacto)}</div>` : ""}<div class="mp-acts"><button type="button" class="btn" data-act="cliente" data-v="${esc(p.nombre)}">Ver sus visitas</button>${!p.aprox ? `<span class="small">${navLinks(p)}</span>` : ""}</div>` : ""}</div>`;
+}
+function mpLegend(V) {
+  if (S.mp.color === "estado") return [...ESTADOS, ""].filter(e => V.some(p => p.estado === e)).map(e => `<span><i style="background:${ESTCOL[e] || "#8A948C"}"></i>${esc(e || "Sin evaluar")}</span>`).join("");
+  return uniq(V.map(p => p.zona)).sort((a, b) => DIRECTORIO.zonas.indexOf(a) - DIRECTORIO.zonas.indexOf(b)).map(z => `<span><i style="background:${ZCOL[z] || "#8A948C"}"></i>${esc(z)}</span>`).join("");
+}
+function mpSkeleton() {
+  const F = S.mp, lg = document.getElementById("logo");
+  return `<header class="mp-hero">${lg && lg.src ? `<img src="${lg.src}" alt="">` : ""}<div><h1>Agrícola Llahuen</h1><p>Mapa de productores</p></div>
+    <div class="mp-hero-b"><button class="btn" data-mpx="csv">Exportar lista</button><button class="btn" data-act="go" data-v="report">‹ Volver a Reportes</button></div></header>
+  <div class="mp-grid">
+    <div class="mp-mapcol"><div id="mp-map" role="region" aria-label="Mapa de productores"></div>
+      <div class="mp-leg" id="mp-leg"></div></div>
+    <aside class="mp-side">
+      <h3 class="mp-t">Resumen</h3>
+      <div class="mp-sum" id="mp-sum"></div>
+      <div class="mp-f3">
+        <div class="field"><label for="mp-region">Región</label><select id="mp-region"></select></div>
+        <div class="field"><label for="mp-variedad">Variedad</label><select id="mp-variedad"></select></div>
+        <div class="field"><label for="mp-sup">Superficie</label><select id="mp-sup"></select></div>
+      </div>
+      <div class="field"><label for="mp-q">Buscar</label><input type="search" id="mp-q" value="${esc(F.q)}" placeholder="Productor, comuna o variedad" autocomplete="off"></div>
+      <details class="mp-more"${F.estado || F.estr || F.rec ? " open" : ""}><summary>Más filtros y opciones</summary>
+        <div class="mp-f2">
+          <div class="field"><label for="mp-estado">Estado del cultivo</label><select id="mp-estado"></select></div>
+          <div class="field"><label for="mp-color">Color de los puntos</label><select id="mp-color"><option value="zona">Por zona</option><option value="estado">Por estado del cultivo</option></select></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="mp-estr" ${F.estr ? "checked" : ""}> Solo clientes estratégicos</label>
+        <label class="chk"><input type="checkbox" id="mp-rec" ${F.rec ? "checked" : ""}> Solo con reclamos abiertos</label>
+        <label class="chk"><input type="checkbox" id="mp-aprox" ${F.aprox ? "checked" : ""}> Mostrar los que no tienen coordenada (en la capital regional)</label>
+      </details>
+      <div class="two"><button class="btn" data-mpx="fit">Ver todos en el mapa</button><button class="btn ghost" data-mpx="clear">Quitar filtros</button></div>
+      <div id="mp-tabs"></div>
+    </aside>
+  </div>`;
+}
+function mpOptions(P) {
+  const F = S.mp, set = (id, opts, all, cur) => { const s = $(id); if (!s) return; s.innerHTML = `<option value="">${all}</option>` + opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(""); s.value = opts.some(o => o[0] === cur) ? cur : ""; };
+  const cnt = (base, f) => x => [x, `${x || "Sin evaluar"} (${base.filter(p => f(p, x)).length})`];
+  const PR = mpFilter(P, "region"), PV = mpFilter(P, "variedad"), PS = mpFilter(P, "sup");
+  const rs = uniq(P.map(p => p.region).filter(Boolean)).sort((a, b) => REGIONES.findIndex(r => r.n === a) - REGIONES.findIndex(r => r.n === b));
+  const vs = uniq(P.flatMap(p => p.vars.map(x => x.n))).sort((a, b) => a.localeCompare(b, "es"));
+  set("#mp-region", rs.map(cnt(PR, (p, x) => p.region === x)), "Todas las regiones", F.region);
+  set("#mp-variedad", vs.map(cnt(PV, (p, x) => p.vars.some(y => y.n === x))), "Todas las variedades", F.variedad);
+  set("#mp-sup", MP_SUP.slice(1).map(o => [o[0], `${o[1]} (${PS.filter(p => mpSupOk(p, o[0])).length})`]), "Todas las superficies", F.sup);
+  set("#mp-estado", ESTADOS.filter(e => P.some(p => p.estado === e)).map(cnt(mpFilter(P), (p, x) => p.estado === x)), "Todos los estados", F.estado);
+  $("#mp-color").value = F.color;
+}
+function mpTables(V) {
+  const F = S.mp, tot = V.reduce((s, p) => s + (p.sup || 0), 0);
+  const byReg = uniq(V.map(p => p.region || "Sin región")).map(r => { const L = V.filter(p => (p.region || "Sin región") === r); return [r, L.length, L.reduce((s, p) => s + (p.sup || 0), 0)]; }).sort((a, b) => b[2] - a[2]);
+  const vn = uniq(V.flatMap(p => p.vars.map(x => x.n)));
+  const byVar = vn.map(n => { const L = V.filter(p => p.vars.some(x => x.n === n)); return [n, L.length, L.reduce((s, p) => s + ((p.vars.find(x => x.n === n) || {}).ha || 0), 0)]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+  const bar = (v, max) => `<span class="mp-bar"><i style="width:${max ? Math.max(3, v / max * 100) : 0}%"></i></span>`;
+  const mR = Math.max(0, ...byReg.map(x => x[2])), mV = Math.max(0, ...byVar.map(x => x[2]));
+  const tReg = `<div class="mp-box"><h4>Por región</h4><table class="mp-tb"><thead><tr><th>Región</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byReg.map(r => `<tr class="${F.region === r[0] ? "on" : ""}" data-mpx="freg" data-v="${esc(r[0])}"><td>${esc(r[0])}${bar(r[2], mR)}</td><td class="num">${r[1]}</td><td class="num">${nfmt(r[2])}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${V.length}</td><td class="num">${nfmt(tot)}</td></tr></tfoot></table></div>`;
+  const tVar = `<div class="mp-box"><h4>Por variedad</h4>${byVar.length ? `<table class="mp-tb"><thead><tr><th>Variedad</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byVar.map(r => `<tr class="${F.variedad === r[0] ? "on" : ""}" data-mpx="fvar" data-v="${esc(r[0])}"><td>${esc(r[0])}${ftTag(r[0], {})}${bar(r[2], mV)}</td><td class="num">${r[1]}</td><td class="num">${r[2] ? nfmt(r[2]) : "—"}</td></tr>`).join("")}</tbody></table><p class="muted small" style="margin:4px 0 0">Las hectáreas por variedad son las que se registraron en la última evaluación de cada productor.</p>` : `<p class="muted small">Sin variedades registradas.</p>`}</div>`;
+  const tPro = `<div class="mp-box"><h4>Productores (${V.length})</h4>${V.length ? `<table class="mp-tb mp-pro"><thead><tr><th>Productor</th><th>Variedades</th><th class="num">ha</th></tr></thead><tbody>${V.map(p => `<tr data-mpx="go" data-k="${esc(p.k)}" class="${p.aprox ? "ap" : ""}"><td><i class="mp-dot" style="background:${mpCol(p)}"></i><b>${esc(p.nombre)}</b><small>${esc(p.comuna || p.region || "")}${p.aprox ? " · sin coordenada" : ""}</small></td><td><small>${esc(p.vars.map(x => x.n).join(", ") || "—")}</small></td><td class="num">${p.sup ? nfmt(p.sup) : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="muted small">Ningún productor coincide con los filtros.</p>`}</div>`;
+  return tReg + tVar + tPro;
+}
+function mpSide(V) {
+  const onMap = V.filter(p => p.lat != null && (!p.aprox || S.mp.aprox)), sinGps = V.filter(p => p.aprox || p.lat == null).length;
+  $("#mp-sum").innerHTML = `<span><b>${V.length}</b>${V.length === 1 ? "productor" : "productores"}</span><span><b>${nfmt(V.reduce((s, p) => s + (p.sup || 0), 0))}</b>hectáreas</span><span><b>${uniq(V.flatMap(p => p.vars.map(x => x.n))).length}</b>variedades</span>`;
+  $("#mp-leg").innerHTML = mpLegend(onMap) + (sinGps ? `<span class="muted">${mpPl(sinGps, "productor", "productores")} sin coordenada del predio${S.mp.aprox ? " (borde punteado)" : ""}</span>` : "") + `<span class="muted">El punto crece con la superficie</span>`;
+  $("#mp-tabs").innerHTML = mpTables(V);
+}
+async function mpLib() {
+  mpCss();
+  const ok = await ensureLib(() => window.L && window.L.map, LIB_LEAF);
+  if (!window.CL_GEO) { try { await Promise.race([loadScript("chile-geo.js"), new Promise(r => setTimeout(r, 5000))]); } catch (e) { } }
+  return ok;
+}
+function mpGeoLayers() {
+  const G = window.CL_GEO; if (!G || !MP.map) return;
+  MP.reg = L.layerGroup([L.polyline(G.b, { color: "#2D3A31", weight: 1.6, opacity: 0.75, dashArray: "6 4", interactive: false })]);
+  MP.rlab = L.layerGroup(G.r.map(r => L.marker([r.lat, r.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "mp-rlab", html: `<span>${esc(r.n)}</span>`, iconSize: null }) })));
+  MP.ciu = L.layerGroup();
+  if (S.mp.lim) { MP.reg.addTo(MP.map); }
+  MP.map.on("zoomend", mpLabels);
+  mpLabels();
+}
+function mpLabels() {
+  if (!MP.map || !window.CL_GEO) return;
+  const z = MP.map.getZoom(), G = window.CL_GEO, FS = { 4: .6, 5: .64, 6: .7, 7: .78, 8: .88, 9: 1, 10: 1.08 }; MP.map.getContainer().style.setProperty("--mpfs", FS[z] || (z < 4 ? .6 : 1.15));
+  const mine = new Set(MP.P.filter(p => !p.aprox).map(p => norm(p.comuna)).filter(Boolean));
+  if (MP.rlab) { const show = S.mp.lim && z <= 8; if (show && !MP.map.hasLayer(MP.rlab)) MP.rlab.addTo(MP.map); if (!show && MP.map.hasLayer(MP.rlab)) MP.map.removeLayer(MP.rlab); }
+  MP.ciu.clearLayers(); if (!S.mp.ciu) { if (MP.map.hasLayer(MP.ciu)) MP.map.removeLayer(MP.ciu); return; }
+  const minT = z <= 6 ? 3 : z === 7 ? 2 : z === 8 ? 1 : 0, b = MP.map.getBounds().pad(0.2);
+  for (const t of G.t) {
+    const own = mine.has(norm(t[0]));
+    if (!own && t[3] < minT) continue; if (!b.contains([t[1], t[2]])) continue;
+    L.marker([t[1], t[2]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "mp-city" + (own ? " own" : "") + (t[3] >= 2 ? " big" : ""), html: `<i></i><span>${esc(t[0])}</span>`, iconSize: null }) }).addTo(MP.ciu);
+  }
+  if (!MP.map.hasLayer(MP.ciu)) MP.ciu.addTo(MP.map);
+}
+function mpPaint(refit) {
+  const box = $("#mp-map"); if (!box || !window.L) return;
+  if (MP.map && MP.map.getContainer() !== box) { try { MP.map.remove(); } catch (e) { } MP.map = null; }
+  if (!MP.map) {
+    MP.map = L.map(box, { zoomControl: true }).setView([-35.5, -71.6], 6);
+    MP.map.createPane("labels"); MP.map.getPane("labels").style.zIndex = 450; MP.map.getPane("labels").style.pointerEvents = "none";
+    const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
+    const base = {
+      "Relieve": L.tileLayer(esri("World_Terrain_Base"), { maxZoom: 19, maxNativeZoom: 13, attribution: "Relieve &copy; Esri, USGS, NOAA" }),
+      "Topográfico": L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 19, maxNativeZoom: 17, attribution: "&copy; OpenStreetMap, SRTM · estilo OpenTopoMap (CC-BY-SA)" }),
+      "Calles": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; colaboradores de OpenStreetMap" }),
+      "Satélite": L.tileLayer(esri("World_Imagery"), { maxZoom: 19, attribution: "Imágenes &copy; Esri, Maxar, Earthstar Geographics" })
+    };
+    (base[S.mp.capa] || base["Relieve"]).addTo(MP.map);
+    MP.map.on("baselayerchange", e => { S.mp.capa = e.name; mpSave(); });
+    MP.layer = L.featureGroup().addTo(MP.map);
+    mpGeoLayers();
+    const ov = {}; if (MP.reg) { ov["Límites de regiones"] = MP.reg; ov["Nombres de ciudades"] = MP.ciu; }
+    L.control.layers(base, ov, { position: "topright" }).addTo(MP.map);
+    L.control.scale({ imperial: false }).addTo(MP.map);
+    MP.map.on("overlayadd overlayremove", e => { const on = e.type === "overlayadd"; if (e.layer === MP.reg) S.mp.lim = on; if (e.layer === MP.ciu) S.mp.ciu = on; mpSave(); mpLabels(); });
+    MP.map.on("moveend", () => { if (S.mp.ciu) mpLabels(); });
+    refit = true;
+  }
+  const V = mpFilter(MP.P).filter(p => p.lat != null && (!p.aprox || S.mp.aprox));
+  const hover = matchMedia("(hover: hover)").matches;
+  MP.layer.clearLayers(); MP.mk.clear();
+  for (const p of [...V].sort((a, b) => (b.sup || 0) - (a.sup || 0))) {
+    const m = L.circleMarker([p.lat, p.lng], { radius: mpRad(p), color: p.estr ? "#17251D" : "#FFFFFF", weight: p.estr ? 3 : 2, fillColor: mpCol(p), fillOpacity: p.aprox ? 0.4 : 0.92, dashArray: p.aprox ? "3 3" : null });
+    if (hover) { m.bindTooltip(mpCard(p, false), { direction: "top", className: "mp-tip", opacity: 1, offset: [0, -6] }); m.on("popupopen", () => m.closeTooltip()); }
+    m.bindPopup(mpCard(p, true), { className: "mp-pop", maxWidth: 320, minWidth: 240 });
+    m.addTo(MP.layer); MP.mk.set(p.k, m);
+  }
+  mpLabels();
+  setTimeout(() => { try { MP.map.invalidateSize(); } catch (e) { } }, 60);
+  if (refit && V.length) { const b = MP.layer.getBounds(); if (b.isValid()) MP.map.fitBounds(b, { padding: [30, 30], maxZoom: 11 }); }
+}
+async function renderMapa() {
+  const el = $("#v-mapa"); if (!el) return;
+  if (!el.querySelector("#mp-map")) { if (MP.map) { try { MP.map.remove(); } catch (e) { } MP.map = null; } el.innerHTML = mpSkeleton(); MP.fitPend = true; }
+  MP.P = mpProductores(); mpOptions(MP.P);
+  mpSide(mpFilter(MP.P));
+  if (!S.visits.length && S.loaded) { $("#mp-tabs").innerHTML = `<p class="muted small">El mapa se llena cuando registres visitas con ubicación.</p>`; }
+  if (!(await mpLib())) { const b = $("#mp-map"); if (b && !MP.map) b.innerHTML = `<p class="muted" style="padding:20px">No se pudo cargar el mapa. Revisa la conexión a internet y vuelve a abrir esta pantalla.</p>`; return; }
+  if (S.view !== "mapa") return;
+  mpPaint(MP.fitPend); MP.fitPend = false;
+}
+function mpRefresh(refit) { if (!MP.P.length) MP.P = mpProductores(); mpOptions(MP.P); mpSide(mpFilter(MP.P)); mpPaint(refit); }
+function mpCsv() {
+  const V = mpFilter(mpProductores());
+  const head = ["Productor", "Estratégico", "Zona", "Región", "Comuna", "Predio", "Contacto", "Superficie (ha)", "Variedades", "Estado del cultivo", "Visitas", "Última visita", "Reclamos abiertos", "Latitud", "Longitud", "Origen de la ubicación"];
+  const rows = V.map(p => [p.nombre, p.estr ? "Sí" : "", p.zona, p.region, p.comuna, p.predio, p.contacto, p.sup || "", p.vars.map(x => x.n + (x.ha ? " " + nfmt(x.ha) + " ha" : "") + (x.estado ? " (" + x.estado + ")" : "")).join(" | "), p.estado, p.nv, p.ultima, p.rec, p.lat ?? "", p.lng ?? "", p.aprox ? "aprox. (capital regional)" : "GPS del predio"]);
+  saveCsv(`productores-llahuen-${todayISO()}.csv`, [head, ...rows]);
+}
+document.addEventListener("input", ev => {
+  const t = ev.target; if (t.id !== "mp-q") return; S.mp.q = t.value; mpSave();
+  clearTimeout(MP.qt); MP.qt = setTimeout(() => mpRefresh(false), 200);
+});
+document.addEventListener("change", ev => {
+  const t = ev.target, id = t.id || ""; if (!id.startsWith("mp-") || id === "mp-q") return;
+  const k = id.slice(3); if (!(k in S.mp)) return;
+  S.mp[k] = t.type === "checkbox" ? t.checked : t.value; mpSave(); mpRefresh(k !== "color");
+});
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-mpx]"); if (!t || $("#v-mapa").hidden) return;
+  const k = t.dataset.mpx;
+  if (k === "csv") mpCsv();
+  else if (k === "clear") { const keep = { color: S.mp.color, capa: S.mp.capa, aprox: S.mp.aprox, lim: S.mp.lim, ciu: S.mp.ciu }; S.mp = Object.assign(MP0(), keep); mpSave(); const q = $("#mp-q"); if (q) q.value = ""; ["estr", "rec"].forEach(x => { const c = $("#mp-" + x); if (c) c.checked = false; }); mpRefresh(true); }
+  else if (k === "fit") { if (MP.map && MP.layer) { const b = MP.layer.getBounds(); if (b.isValid()) MP.map.fitBounds(b, { padding: [30, 30], maxZoom: 11 }); } }
+  else if (k === "freg" || k === "fvar") { const f = k === "freg" ? "region" : "variedad", v = t.dataset.v === "Sin región" ? "" : t.dataset.v; S.mp[f] = S.mp[f] === v ? "" : v; mpSave(); mpRefresh(true); }
+  else if (k === "go") {
+    const m = MP.mk.get(t.dataset.k), p = MP.P.find(x => x.k === t.dataset.k);
+    if (!m) { toast(p && p.aprox ? "Este productor no tiene la coordenada del predio. Activa «Mostrar los que no tienen coordenada» o registra el GPS en la próxima visita." : "Este productor no está en el mapa con los filtros actuales."); return; }
+    if (!matchMedia("(min-width: 981px)").matches) $("#mp-map").scrollIntoView({ behavior: "smooth", block: "start" });
+    MP.map.flyTo(m.getLatLng(), Math.max(MP.map.getZoom(), 11), { duration: 0.6 }); setTimeout(() => m.openPopup(), 650);
+  }
+});
+
 /* ===================== arranque ===================== */
 function setSync(state, txt) { const s = $("#sync"); s.className = "sync " + state; s.querySelector("span").textContent = txt; }
 let UI0 = null;
 async function init() {
   rebuildClientList();
   UI0 = restoreUIState();
-  show(location.hash === "#dashboard" ? "dash" : UI0 && UI0.view && UI0.view !== "form" ? UI0.view : "list");
+  show(location.hash === "#dashboard" ? "dash" : location.hash === "#mapa" ? "mapa" : UI0 && UI0.view && UI0.view !== "form" ? UI0.view : "list");
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const c = window.claude, standalone = !(c && c.use);
   if (!standalone) {
@@ -3818,7 +4132,7 @@ async function init() {
   sp.addEventListener("click", hide); setTimeout(hide, rm ? 1400 : 3000);
 })();
 
-{ let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); if (S.view === "dash") dbPaint(); }, 150); });
+{ let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); if (S.view === "dash") dbPaint(); if (S.view === "mapa" && MP.map) MP.map.invalidateSize(); }, 150); });
   try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.view === "report" && S.rep.tab === "graficos") paintCharts(); }); } catch (e) { } }
 document.addEventListener("click", ev => { if (S.form && ev.target.closest && ev.target.closest("label.addph")) { clearTimeout(_dT); saveDraftNow(); } }, true);
 window.addEventListener("scroll", () => { if (S.form) { clearTimeout(window._sT); window._sT = setTimeout(saveDraftNow, 1500); } }, { passive: true });
