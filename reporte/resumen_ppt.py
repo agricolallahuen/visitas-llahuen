@@ -20,7 +20,25 @@ from reporte_mensual import (  # noqa: E402
     BLANCO, CREMA, CREMA_OSC, GRIS, GRIS_CLARO, MESES, MSO_ANCHOR, MSO_SHAPE, PP_ALIGN, ROJO, ROSA, TEXTO,
     TZ, VERDE, VERDE_CLARO, VERDE_MED, VERDE_OSC, AMARILLO, H, W, Deck, Inches, Pt, RGBColor, caption,
     corta, estado_visita, fd, fcorta, logo_bytes, logo_sitio, migrar, sitio_img, variedad_oport, qn)
-from resumen_semanal import elegir_fotos  # noqa: E402
+from resumen_semanal import FOTO_GENERAL, FOTOS_PROBLEMA  # noqa: E402
+
+
+def fotos_detalle(vs, n=6):
+    """Fotos del detalle por productor: 1 general del predio, hasta 2 de reclamo o problemas,
+    y luego apariencia de planta y de fruta (hasta 2 de cada una); se completa con las demás."""
+    fs = [f for v in vs for f in v["fotos"] if f.get("id")]
+    orden = lambda f: not f.get("desc")  # noqa: E731
+    cat = lambda f: (f.get("cat") or "").lower()  # noqa: E731
+    general = sorted([f for f in fs if f.get("cat") == FOTO_GENERAL], key=orden)[:1]
+    reclamo = sorted([f for f in fs if f.get("cat") == "Reclamo" or f.get("cat") in FOTOS_PROBLEMA], key=orden)[:2]
+    planta = sorted([f for f in fs if "apariencia" in cat(f) and "planta" in cat(f)], key=orden)[:2]
+    fruta = sorted([f for f in fs if "fruta" in cat(f)], key=orden)[:2]
+    sel, vistos = [], set()
+    for f in general + reclamo + planta + fruta + sorted(fs, key=orden):
+        if f["id"] not in vistos:
+            sel.append(f)
+            vistos.add(f["id"])
+    return sel[:n]
 
 
 def largo(d):
@@ -88,7 +106,7 @@ def construir(desde, hasta, hoy):
     rango = f"Del {largo(desde)} al {largo(hasta)}"
 
     # fotos: detalle por productor (general + reclamo) y eventos
-    fotos_sel = {n: elegir_fotos(vs, 4) for n, vs in productores.items()}
+    fotos_sel = {n: fotos_detalle(vs) for n, vs in productores.items()}
     ev_fotos = {e["id"]: sorted([f for f in e["fotos"] if f.get("id")], key=lambda f: not f.get("desc"))[:3]
                 for e in eventos}
     ids = {f["id"] for fs in list(fotos_sel.values()) + list(ev_fotos.values()) for f in fs}
@@ -293,19 +311,19 @@ def construir(desde, hasta, hoy):
                 pars.append([("Recomendaciones: ", TEXTO, True), (corta(v["recomendaciones"], 400), TEXTO, False)])
             if v.get("proxima"):
                 pars.append([("Próxima visita: ", TEXTO, True), (fd(v["proxima"]), TEXTO, False)])
-        nlin = sum(1 + len("".join(t for t, _, _ in p)) // 88 for p in pars) * (1.0 if len(vs) == 1 else 1.05)
-        D.rect(s, 0.6, 1.55, 6.9, 5.15, GRIS_CLARO, MSO_SHAPE.ROUNDED_RECTANGLE, 0.03)
-        D.texto(s, 0.82, 1.72, 6.45, 4.85, pars, 12.5 if nlin <= 17 else (11.5 if nlin <= 21 else (10.5 if nlin <= 26 else (9.5 if nlin <= 31 else 8.5))), espacio=4)
+        nlin = sum(1 + len("".join(t for t, _, _ in p)) // 76 for p in pars) * (1.0 if len(vs) == 1 else 1.05)
+        D.rect(s, 0.6, 1.55, 6.0, 5.15, GRIS_CLARO, MSO_SHAPE.ROUNDED_RECTANGLE, 0.03)
+        D.texto(s, 0.82, 1.72, 5.56, 4.85, pars, 12.5 if nlin <= 17 else (11.5 if nlin <= 21 else (10.5 if nlin <= 26 else (9.5 if nlin <= 31 else 8.5))), espacio=4)
         fs = fotos_sel[nombre]
         if fs:
-            for i, f in enumerate(fs[:4]):
-                r, c = divmod(i, 2)
-                x, y = 7.75 + c * 2.5, 1.55 + r * 2.6
-                D.foto_redonda(s, f["id"], x, y, 2.35, 1.85)
+            for i, f in enumerate(fs[:6]):
+                r, c = divmod(i, 3)
+                x, y = 6.85 + c * 1.98, 1.55 + r * 2.6
+                D.foto_redonda(s, f["id"], x, y, 1.86, 1.95)
                 cap = " · ".join(z for z in [f.get("cat"), f.get("variedad")] if z)
-                D.texto(s, x, y + 1.9, 2.35, 0.65, [[(corta(cap, 40), TEXTO, True)]] + ([[(corta(f["desc"], 60), GRIS, False)]] if f.get("desc") else []), 8.5)
+                D.texto(s, x, y + 2.0, 1.86, 0.58, [[(corta(cap, 40), TEXTO, True)]] + ([[(corta(f["desc"], 45), GRIS, False)]] if f.get("desc") else []), 8.5)
         else:
-            D.texto(s, 7.75, 3.8, 4.9, 0.4, "Sin fotos registradas en la app", 13, GRIS, align=PP_ALIGN.CENTER)
+            D.texto(s, 6.85, 3.8, 5.85, 0.4, "Sin fotos registradas en la app", 13, GRIS, align=PP_ALIGN.CENTER)
 
     # cierre
     s = D.slide(VERDE)
