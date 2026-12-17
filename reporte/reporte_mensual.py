@@ -785,7 +785,7 @@ def construir(mes, hoy, autor):
         x, y = 0.6 + c * 2.35, 1.85 + f * 1.95
         D.texto(s, x, y, 2.2, 1.0, str(num), 60, col, True)
         D.etiqueta(s, x + 0.03, y + 1.08, 2.25, et, GRIS, 10.5)
-    ha = sum(float(v.get("superficie") or 0) for v in vis)
+    ha = ha_sin_duplicar(vis)
     if ha:
         D.texto(s, 0.6, 5.85, 6.6, 0.4, [[("Superficie visitada: ", VERDE, True), (f"{ha:,.1f} ha".replace(",", "X").replace(".", ",").replace("X", "."), TEXTO, False)]], 12)
     foto_ancla = img_plantas or next((D.foto(p["id"]) for p in predios if D.foto(p["id"]) is not None), None)
@@ -1167,6 +1167,56 @@ def construir(mes, hoy, autor):
     resumen = (f"{mes_txt.capitalize()} {ini.year}: {len(vis)} visitas a {len({v.get('cliente') for v in vis})} productores; "
                f"{len(recs)} reclamos y {len(ops)} oportunidades.")
     return nombre, resumen
+
+
+def ha_sin_duplicar(vis):
+    """Hectáreas sin acumular: por productor se agrupan las visitas por predio (GPS a menos de 1,5 km
+    o mismo nombre de predio) y de cada predio se toma solo su última visita (igual que en la app)."""
+    import math
+    import re
+    import unicodedata
+    nrm = lambda t: re.sub(r"\s+", " ", unicodedata.normalize("NFD", str(t or "")).encode("ascii", "ignore").decode().lower()).strip()  # noqa: E731
+    km = lambda a, b: 6371 * math.hypot(math.radians(a[0] - b[0]), math.radians(a[1] - b[1]) * math.cos(math.radians(a[0])))  # noqa: E731
+
+    def num(x):
+        try:
+            return float(str(x).replace(",", "."))
+        except (TypeError, ValueError):
+            return 0.0
+
+    def ha_visita(u):
+        if num(u.get("superficie")) > 0:
+            return num(u.get("superficie"))
+        t = 0.0
+        for e in (u.get("evalVar") or {}).values():
+            lots = (e or {}).get("lotes") or {}
+            t += sum(num(l.get("ha")) for l in lots.values()) if lots else num((e or {}).get("ha"))
+        return t
+
+    por_cli = {}
+    for v in sorted(vis, key=lambda v: (v.get("fecha", ""), v.get("creado") or 0)):
+        por_cli.setdefault(nrm(v.get("cliente")), []).append(v)
+    total = 0.0
+    for vs in por_cli.values():
+        preds = []
+        for v in vs:
+            g = (float(v["lat"]), float(v["lng"])) if v.get("lat") is not None and v.get("lng") is not None and not v.get("coordAprox") else None
+            n = nrm(v.get("predio"))
+            same = lambda p: bool(n) and any(x == n or (len(n) > 4 and len(x) > 4 and (n in x or x in n)) for x in p["n"])  # noqa: E731
+            # nombres de predio distintos = predios distintos aunque estén cerca; si no hay nombre, manda el GPS
+            hit = next((p for p in preds if same(p) or (not (n and p["n"]) and g and p["g"] and km(g, p["g"]) < 1.5)), None)
+            if not hit and len(preds) == 1 and not g and not n:
+                hit = preds[0]
+            if not hit:
+                hit = {"g": g, "n": set(), "u": v}
+                preds.append(hit)
+            if g:
+                hit["g"] = g
+            if n:
+                hit["n"].add(n)
+            hit["u"] = v
+        total += sum(ha_visita(p["u"]) for p in preds)
+    return total
 
 
 def achicar_pptx(ruta, limite=15_000_000):

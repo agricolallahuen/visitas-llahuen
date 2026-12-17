@@ -800,11 +800,17 @@ const SINVAR = "Sin variedad indicada";
 const dvars = d => (d && Array.isArray(d.variedades) && d.variedades.length) ? d.variedades : (d && d.variedad ? [d.variedad] : []);
 const repoTxt = d => d && d.tipo === "Reclamo" && d.repo ? `${nfmt(Number(d.repoCant) || 0)} plantas${(d.repoVar || d.variedad) ? " de " + (d.repoVar || d.variedad) : ""}` : "";
 function haVars(c) {
-  const u = c.ultima, vars = u.variedades || [], tot = Number(u.superficie) || 0, ev = u.evalVar || {}, out = {};
+  const out = {};
+  for (const p of prediosOf(c.visitas)) { const h = haVars1(p.ultima); for (const n in h) out[n] = (out[n] || 0) + h[n]; }
+  return out;
+}
+function haVars1(u) {
+  const vars = u.variedades || [], tot = Number(u.superficie) || 0, ev = u.evalVar || {}, out = {};
   if (!vars.length) return out;
-  const ex = vars.filter(n => Number((ev[n] || {}).ha) > 0), exSum = ex.reduce((a, n) => a + Number(ev[n].ha), 0), rest = vars.filter(n => !ex.includes(n));
+  const vHa = n => { const e = ev[n] || {}, l = Object.values(lotesOf(e)).reduce((t, x) => t + (Number(x.ha) || 0), 0); return l > 0 ? l : (Number(e.ha) || 0); };
+  const ex = vars.filter(n => vHa(n) > 0), exSum = ex.reduce((a, n) => a + vHa(n), 0), rest = vars.filter(n => !ex.includes(n));
   const share = rest.length ? Math.max(0, tot - exSum) / rest.length : 0;
-  ex.forEach(n => { out[n] = Number(ev[n].ha); }); rest.forEach(n => { out[n] = share; });
+  ex.forEach(n => { out[n] = vHa(n); }); rest.forEach(n => { out[n] = share; });
   return out;
 }
 const oportOf = vs => vs.flatMap(v => (v.destacados || []).map((d, i) => ({ v, i, d })).filter(x => x.d.tipo === "Oportunidad"));
@@ -1743,7 +1749,27 @@ function clientsOf(vs) {
   }
   return [...m.values()].map(c => { c.ultima = c.visitas[c.visitas.length - 1]; return c; });
 }
-const haOf = cs => cs.reduce((s, c) => s + (Number(c.ultima.superficie) || 0), 0);
+/* Hectáreas sin duplicar: un productor puede tener varios predios y varias visitas al mismo predio.
+   Se agrupan las visitas por predio (GPS a menos de 1,5 km o mismo nombre de predio) y de cada predio
+   se toma SOLO su última visita. Así las hectáreas no se acumulan con el tiempo ni con visitas repetidas. */
+const haKm = (a, b) => 6371 * Math.hypot((a[0] - b[0]) * Math.PI / 180, (a[1] - b[1]) * Math.PI / 180 * Math.cos(a[0] * Math.PI / 180));
+function prediosOf(vs) {
+  const P = [];
+  for (const v of [...vs].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "") || (a.creado || 0) - (b.creado || 0))) {
+    const g = v.lat != null && v.lng != null && !v.coordAprox && isFinite(+v.lat) ? [+v.lat, +v.lng] : null, n = norm(v.predio || "");
+    const same = p => n && [...p.n].some(x => x === n || (n.length > 4 && x.length > 4 && (x.includes(n) || n.includes(x))));
+    // dos predios con nombres distintos son distintos aunque estén cerca; con nombre compatible o sin nombre, manda el GPS
+    let hit = P.find(p => same(p) || (!(n && p.n.size) && g && p.g && haKm(g, p.g) < 1.5));
+    if (!hit && P.length === 1 && !g && !n) hit = P[0];
+    if (!hit) { hit = { g, n: new Set(), visitas: [] }; P.push(hit); }
+    if (g) hit.g = g; if (n) hit.n.add(n); hit.visitas.push(v); hit.ultima = v;
+  }
+  return P;
+}
+const lotHa = u => (u.variedades || []).reduce((t, n) => t + Object.values(lotesOf((u.evalVar || {})[n] || {})).reduce((a, l) => a + (Number(l.ha) || 0), 0), 0);
+const haPredio = u => Number(u.superficie) > 0 ? Number(u.superficie) : lotHa(u);
+const haCliente = c => prediosOf(c.visitas).reduce((t, p) => t + haPredio(p.ultima), 0);
+const haOf = cs => cs.reduce((s, c) => s + haCliente(c), 0);
 function stackBar(estados) {
   const n = estados.filter(Boolean).length;
   if (!n) return `<span class="muted small">sin dato</span>`;
@@ -3954,7 +3980,7 @@ function mpProductores() {
     const vv = rev.find(v => (v.variedades || []).length) || u;
     const vars = (vv.variedades || []).map(n => { const e = (vv.evalVar || {})[n] || {}; return { n, ha: Number(e.ha) > 0 ? Number(e.ha) : 0, estado: e.estado || "", anios: anioTxt(e.anios), ft: fotoper(n, vv) }; });
     const reg = pick(v => v.region), r = regionOf(reg), dr = dirRow(c.nombre);
-    const sup = Number(pick(v => Number(v.superficie) > 0 ? String(v.superficie) : "")) || vars.reduce((s, x) => s + x.ha, 0);
+    const sup = haCliente(c) || vars.reduce((s, x) => s + x.ha, 0);
     const sc = vars.map(x => ESCORE[x.estado]).filter(Boolean);
     const estado = sc.length ? Object.keys(ESCORE).find(k => ESCORE[k] === Math.min(...sc)) : (vv.estado || u.estado || "");
     let lat = null, lng = null, aprox = false;
