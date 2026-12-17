@@ -1185,7 +1185,7 @@ def ha_sin_duplicar(vis):
             return 0.0
 
     def ha_visita(u):
-        """Hectáreas productivas: plantaciones cuyo N° de cosecha no supera su vida útil (2 por defecto).
+        """Hectáreas productivas: plantaciones cuyo año no supera su vida útil (2 por defecto).
         Si la visita no trae hectáreas por plantación, se usa la superficie total del predio."""
         prod, hay = 0.0, False
         for e in (u.get("evalVar") or {}).values():

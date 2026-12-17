@@ -744,7 +744,7 @@ function lotesOf(e) {
   an.forEach((a, k) => { out[a] = { estado: e.estado || "", resultado: resAnioOf(e, a) || e.resultado || "", ha: k === 0 ? (e.ha || "") : "", fplant: e.fplant || "", cosecha: e.cosecha || "", fito: "", fitoD: "" }; });
   return out;
 }
-const lotLabel = k => k === "0" ? "N° de cosecha no indicado" : k + "ª cosecha";
+const lotLabel = k => k === "0" ? "Año no indicado" : k + "° año";
 function cuadroRows(v) {
   const out = [];
   for (const n of v.variedades || []) { const e = (v.evalVar || {})[n]; if (!e) continue; const L = lotesOf(e);
@@ -752,8 +752,8 @@ function cuadroRows(v) {
   return out;
 }
 const fitoCell = r => r.fito ? esc(r.fito) + (r.fd ? ": " + esc(r.fd) : "") : (r.fd ? esc(r.fd) : "—");
-const cuadroHtml = v => { const R = cuadroRows(v); return R.length ? `<div class="tbl"><table><thead><tr><th>Variedad</th><th>N° de cosecha</th><th>Fecha de plantación</th><th>Estado</th><th>Fitosanidad</th><th>Cosecha</th><th>Resultados observados</th></tr></thead><tbody>${R.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${r.a ? r.a + "ª cosecha" : "—"}</td><td>${r.fp ? fmtD(r.fp) : "—"}</td><td>${esc(r.estado || "—")}</td><td>${fitoCell(r)}</td><td>${r.c ? fmtD(r.c) : "—"}</td><td>${esc(r.res || "—")}</td></tr>`).join("")}</tbody></table></div>` : ""; };
-const ANIOS = ["1", "2", "3", "4"], VIDA_UTIL = 2, anioTxt = a => (a || []).slice().sort().map(x => x + "ª").join(" + "), aniosVar = (v, n) => anioTxt(((v.evalVar || {})[n] || {}).anios);
+const cuadroHtml = v => { const R = cuadroRows(v); return R.length ? `<div class="tbl"><table><thead><tr><th>Variedad</th><th>Año</th><th>Fecha de plantación</th><th>Estado</th><th>Fitosanidad</th><th>Cosecha</th><th>Resultados observados</th></tr></thead><tbody>${R.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${r.a ? r.a + "° año" : "—"}</td><td>${r.fp ? fmtD(r.fp) : "—"}</td><td>${esc(r.estado || "—")}</td><td>${fitoCell(r)}</td><td>${r.c ? fmtD(r.c) : "—"}</td><td>${esc(r.res || "—")}</td></tr>`).join("")}</tbody></table></div>` : ""; };
+const ANIOS = ["1", "2", "3", "4"], VIDA_UTIL = 2, anioTxt = a => (a || []).slice().sort().map(x => x + "°").join(" + "), aniosVar = (v, n) => anioTxt(((v.evalVar || {})[n] || {}).anios);
 const FUENTES = { gps: "GPS en el predio", manual: "manual", foto: "GPS al tomar la foto" };
 const ico = (id, cls = "") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const h3i = (t, id = "leaf", extra = "") => `<h3>${ico(id, "sm")}${t}${extra}</h3>`;
@@ -1397,11 +1397,11 @@ function renderEvalVars() {
           <div class="field"><label>Fecha de plantación</label><input type="date" data-ev="${i}" data-k="${P}fplant" value="${esc(l.fplant || "")}" aria-label="Fecha de plantación de ${esc(n)} ${lotLabel(k)}"></div>
           <div class="field"><label>Fecha de cosecha</label><input type="date" data-ev="${i}" data-k="${P}cosecha" value="${esc(l.cosecha || "")}" aria-label="Fecha de cosecha de ${esc(n)} ${lotLabel(k)}"></div>
         </div>
-        ${k !== "0" ? `<div class="field"><label>Vida útil de esta plantación</label><select data-ev="${i}" data-k="${P}vida" aria-label="Vida útil de ${esc(n)} ${lotLabel(k)}">${[1, 2, 3, 4].map(x => `<option value="${x}" ${(+(l.vida || VIDA_UTIL)) === x ? "selected" : ""}>${x} cosecha${x > 1 ? "s" : ""}${x === VIDA_UTIL ? " (normal)" : ""}</option>`).join("")}</select>${+k > (+(l.vida || VIDA_UTIL)) ? `<span class="muted small" style="color:var(--berry)">Superó su vida útil: sus hectáreas no se cuentan como productivas.</span>` : ""}</div>` : ""}
+        ${k !== "0" ? `<div class="field"><label>Vida útil de esta plantación</label><select data-ev="${i}" data-k="${P}vida" aria-label="Vida útil de ${esc(n)} ${lotLabel(k)}">${[1, 2, 3, 4].map(x => `<option value="${x}" ${(+(l.vida || VIDA_UTIL)) === x ? "selected" : ""}>${x} año${x > 1 ? "s" : ""}${x === VIDA_UTIL ? " (normal)" : ""}</option>`).join("")}</select>${+k > (+(l.vida || VIDA_UTIL)) ? `<span class="muted small" style="color:var(--berry)">Superó su vida útil: sus hectáreas no se cuentan como productivas.</span>` : ""}</div>` : ""}
         <div class="field"><label>Superficie (ha, opcional)</label><div class="decrow"><input type="text" pattern="[0-9]*[.,]?[0-9]*" inputmode="decimal" autocomplete="off" data-dec="1" data-ev="${i}" data-k="${P}ha" value="${esc(l.ha || "")}" aria-label="Hectáreas de ${esc(n)} ${lotLabel(k)}"><button type="button" class="btn dotbtn" data-dot="1" tabindex="-1" aria-label="Insertar punto decimal">.</button></div></div>
       </div>`; }).join("");
     return `<div class="evcard"><b>${esc(n)} ${ft0 ? `<span class="zone-tag">${ft0}</span>` : ""}</b>
-      <div class="field"><span class="lbl">N° de cosecha en que está la plantación (marca una o varias si hay plantaciones de distinta edad; cada una se registra por separado)</span><div class="chips">${ANIOS.map(a => `<button type="button" class="chip" data-act="anio" data-i="${i}" data-a="${a}" aria-pressed="${(e.anios || []).includes(a)}">${a}ª cosecha</button>`).join("")}</div></div>
+      <div class="field"><span class="lbl">Año de la plantación (marca uno o varios si hay plantaciones de distinta edad; cada una se registra por separado)</span><div class="chips">${ANIOS.map(a => `<button type="button" class="chip" data-act="anio" data-i="${i}" data-a="${a}" aria-pressed="${(e.anios || []).includes(a)}">${a}° año</button>`).join("")}</div></div>
       ${sub}
       ${fts ? "" : `<div class="field"><label>Fotoperíodo</label><select data-ev="${i}" data-k="fotoper" aria-label="Fotoperíodo de ${esc(n)}"><option value="">Sin clasificar</option>${["Día corto", "Día neutro"].map(x => `<option ${x === e.fotoper ? "selected" : ""}>${x}</option>`).join("")}</select></div>`}
       <label class="chk"><input type="checkbox" data-ev="${i}" data-k="nueva" ${e.nueva ? "checked" : ""}> Variedad nueva en evaluación</label>
@@ -1768,8 +1768,8 @@ function prediosOf(vs) {
   }
   return P;
 }
-/* Hectáreas PRODUCTIVAS: cada plantación (variedad + N° de cosecha) cuenta mientras su N° de cosecha no supere
-   su vida útil (2 cosechas, o lo indicado en la plantación). Si la visita no trae hectáreas por plantación,
+/* Hectáreas PRODUCTIVAS: cada plantación (variedad + año) cuenta mientras su año no supere
+   su vida útil (2 años, o lo indicado en la plantación). Si la visita no trae hectáreas por plantación,
    se usa la superficie total del predio (no se puede separar). */
 const lotVivo = (k, l) => k === "0" || +k <= (+(l && l.vida) || VIDA_UTIL);
 function haLotes(u) {
@@ -1855,7 +1855,7 @@ function cuadroGlobal(vs) {
   [...vs].sort((a, b) => a.fecha.localeCompare(b.fecha)).forEach(v => cuadroRows(v).forEach(r => M.set([r.n, r.a, v.cliente].join("|"), { ...r, cos: r.c, c: v.cliente, reg: v.region, f: v.fecha })));
   const R = [...M.values()].sort((a, b) => a.n.localeCompare(b.n, "es") || a.a.localeCompare(b.a) || a.c.localeCompare(b.c, "es"));
   if (!R.length) return "";
-  return `<h3 style="margin:14px 0 6px">Resultados observados por variedad y año de plantación</h3><div class="tbl"><table data-name="resultados-variedad-anio"><thead><tr><th>Variedad</th><th>N° de cosecha</th><th>Fecha de plantación</th><th>Cliente</th><th>Región</th><th>Estado</th><th>Fitosanidad</th><th>Cosecha</th><th>Resultados observados</th><th>Visita</th></tr></thead><tbody>${R.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${r.a ? r.a + "ª cosecha" : "—"}</td><td>${r.fp ? fmtD(r.fp) : "—"}</td><td>${esc(r.c)}</td><td>${esc(r.reg)}</td><td>${esc(r.estado || "—")}</td><td>${fitoCell(r)}</td><td>${r.cos ? fmtD(r.cos) : "—"}</td><td>${esc(r.res || "—")}</td><td>${r.f}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<h3 style="margin:14px 0 6px">Resultados observados por variedad y año de plantación</h3><div class="tbl"><table data-name="resultados-variedad-anio"><thead><tr><th>Variedad</th><th>Año</th><th>Fecha de plantación</th><th>Cliente</th><th>Región</th><th>Estado</th><th>Fitosanidad</th><th>Cosecha</th><th>Resultados observados</th><th>Visita</th></tr></thead><tbody>${R.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${r.a ? r.a + "° año" : "—"}</td><td>${r.fp ? fmtD(r.fp) : "—"}</td><td>${esc(r.c)}</td><td>${esc(r.reg)}</td><td>${esc(r.estado || "—")}</td><td>${fitoCell(r)}</td><td>${r.cos ? fmtD(r.cos) : "—"}</td><td>${esc(r.res || "—")}</td><td>${r.f}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function repVariedad(vs) {
   const names = uniq(vs.flatMap(v => v.variedades)).sort((a, b) => a.localeCompare(b, "es"));
@@ -2061,7 +2061,7 @@ function chartPresets(vs) {
   { const AN = {}, yc = { "1": "#7BB68A", "2": "#2E7D4F", "3": "#1B4A30" };
     for (const c of cs) { const u = c.ultima; for (const n of u.variedades || []) for (const a of ((u.evalVar || {})[n] || {}).anios || []) { (AN[n] = AN[n] || { "1": 0, "2": 0, "3": 0, "4": 0 })[a]++; } }
     const an = Object.keys(AN).sort(es);
-    out.push({ id: "anios", title: "Variedades por N° de cosecha", def: "stack", types: ["stack", "vstack"], labels: an, series: ANIOS.map(a => ({ name: a + "ª cosecha", color: yc[a] || "#7A5BB5", values: an.map(n => AN[n][a]) })) }); }
+    out.push({ id: "anios", title: "Variedades por año", def: "stack", types: ["stack", "vstack"], labels: an, series: ANIOS.map(a => ({ name: a + "° año", color: yc[a] || "#7A5BB5", values: an.map(n => AN[n][a]) })) }); }
   { const rec = reclamosOf(vs), recX = rec.flatMap(x => (dvars(x.d).length ? dvars(x.d) : [SINVAR]).map(n => ({ ...x, _k: n }))), vk = x => x._k, RCC = { "Abierto": "#BE3030", "En gestión": "#B26B00", "Resuelto": "#2E7D4F" };
     const nm = uniq(recX.map(vk)).sort((a, b) => a === SINVAR ? 1 : b === SINVAR ? -1 : es(a, b));
     out.push({ id: "recvar", title: "Reclamos por variedad y estado", def: "stack", types: ["stack", "vstack"], labels: nm, series: RECLAMO_ESTADOS.map(e => ({ name: e, color: RCC[e], values: nm.map(n => recX.filter(x => vk(x) === n && x.d.estado === e).length) })) });
@@ -2272,8 +2272,8 @@ function repInforme(vs) {
 /* ===================== exportación ===================== */
 function exportAll() {
   const head = ["Fecha", "Cliente", "Estratégico", "Predio", "Contacto", "Zona", "Región", "Comuna", "Latitud", "Longitud", "Coordenada", "Tipo de visita", "Etapa", "Estado del cultivo", "Estado fitosanitario", "Detalle fitosanitario", "Manejo agronómico", "Variedades", "Evaluación por variedad", "Superficie (ha)", "Fechas de plantación y cosecha por variedad", "Puntos destacados", "Notas", "Recomendaciones", "Próxima visita", "N° fotos"];
-  const rows = sortedVisits().map(v => [v.fecha, v.cliente, isEstr(v.cliente) ? "Sí" : "", v.predio, v.contacto, zonaV(v), v.region, v.comuna, v.lat, v.lng, v.coordAprox ? "aprox. región" : "medida", v.tipo, v.etapa, v.estado, v.fito, v.fitoDetalle, v.manejo, v.variedades.map(n => n + (fotoper(n, v) ? " (" + fotoper(n, v) + ")" : "") + (aniosVar(v, n) ? " [" + aniosVar(v, n) + " cosecha]" : "")).join(", "),
-    Object.entries(v.evalVar).map(([n, e]) => `${n}: ${e.estado || "s/e"}${(e.anios || []).length ? " [" + anioTxt(e.anios) + " cosecha]" : ""}${e.resultado ? " - " + e.resultado : ""}${e.nueva ? " [nueva, " + e.adopcion + (e.protocolo ? ", protocolo entregado" : "") + "]" : ""}`).join(" | "),
+  const rows = sortedVisits().map(v => [v.fecha, v.cliente, isEstr(v.cliente) ? "Sí" : "", v.predio, v.contacto, zonaV(v), v.region, v.comuna, v.lat, v.lng, v.coordAprox ? "aprox. región" : "medida", v.tipo, v.etapa, v.estado, v.fito, v.fitoDetalle, v.manejo, v.variedades.map(n => n + (fotoper(n, v) ? " (" + fotoper(n, v) + ")" : "") + (aniosVar(v, n) ? " [" + aniosVar(v, n) + " año]" : "")).join(", "),
+    Object.entries(v.evalVar).map(([n, e]) => `${n}: ${e.estado || "s/e"}${(e.anios || []).length ? " [" + anioTxt(e.anios) + " año]" : ""}${e.resultado ? " - " + e.resultado : ""}${e.nueva ? " [nueva, " + e.adopcion + (e.protocolo ? ", protocolo entregado" : "") + "]" : ""}`).join(" | "),
     v.superficie, Object.entries(v.evalVar).map(([n, e]) => { const L = lotesOf(e), f = Object.keys(L).sort().map(k => [L[k].fplant ? "plantación " + fmtD(L[k].fplant) : "", L[k].cosecha ? "cosecha " + fmtD(L[k].cosecha) : ""].filter(Boolean).join(", ")).filter(Boolean); return f.length ? n + ": " + f.join("; ") : ""; }).filter(Boolean).join(" | "), v.destacados.map(d => d.tipo + ": " + d.texto).join(" | "), v.notas, v.recomendaciones, v.proxima, v.fotos.length]);
   saveCsv(`visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
@@ -3678,7 +3678,7 @@ document.addEventListener("click", ev => {
 const MES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const DBM = { visitas: "Visitas", productores: "Productores", ha: "Hectáreas productivas", reclamos: "Reclamos", abiertos: "Reclamos abiertos", oport: "Oportunidades", riesgos: "Riesgos", puntos: "Puntos destacados" };
 const DBDIMS = { clase: "Tipo de registro", zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo",
-  comuna: "Comuna", fotoper: "Fotoperíodo", anios: "N° de cosecha", estvar: "Estado de la variedad", etapa: "Etapa del cultivo", fito: "Sanidad (fitosanitario)",
+  comuna: "Comuna", fotoper: "Fotoperíodo", anios: "Año de la plantación", estvar: "Estado de la variedad", etapa: "Etapa del cultivo", fito: "Sanidad (fitosanitario)",
   sup: "Superficie del predio", plant: "Mes de plantación", cosecha: "Mes de cosecha", dest: "Tipo de punto destacado", reccat: "Categoría de reclamo",
   recest: "Estado del reclamo", opsub: "Tipo de oportunidad", opest: "Estado de la oportunidad", medio: "Medio (registros sin visita)" };
 const DBK_MAIN = ["clase", "zona", "region", "cliente", "variedad", "tipo", "estado"], DBK_MORE = Object.keys(DBDIMS).filter(k => !DBK_MAIN.includes(k)), DBK = [...DBK_MAIN, ...DBK_MORE];
@@ -3698,7 +3698,7 @@ const DBDIM = {
   estado: v => [v.caso || v.ev ? "Sin dato" : (v.estado || "Sin dato")],
   comuna: v => [v.comuna || "Sin comuna"],
   fotoper: v => dbOr((v.variedades || []).map(n => fotoper(n, v)), "Sin dato"),
-  anios: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => (e.anios || []).map(a => a + "ª cosecha")), "Sin dato"),
+  anios: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => (e.anios || []).map(a => a + "° año")), "Sin dato"),
   estvar: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => [e.estado, ...Object.values(lotesOf(e) || {}).map(l => l.estado)]), "Sin dato"),
   etapa: v => dbOr([...(v.etapas || []), v.etapa], "Sin dato"),
   fito: v => dbOr([v.fito, ...dbLotes(v).map(l => l.fito)], "Sin dato"),
@@ -3712,7 +3712,7 @@ const DBDIM = {
   opest: v => dbOr(dbDest(v, "Oportunidad", d => d.estado || "Detectada"), "Sin oportunidad"),
   medio: v => [v.caso ? (v.medio || "Sin dato") : v.ev ? "Evento o actividad" : "Visita presencial"]
 };
-const DBKEYS = { clase: ["Visita a productor", "Registro sin visita", ...TIPOS_EVENTO], estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1ª cosecha", "2ª cosecha", "3ª cosecha", "4ª cosecha", "Sin dato"],
+const DBKEYS = { clase: ["Visita a productor", "Registro sin visita", ...TIPOS_EVENTO], estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "4° año", "Sin dato"],
   fotoper: ["Día corto", "Día neutro", "Sin dato"], sup: [...DBSUP.map(x => x[2]), "Sin dato"], dest: [...TIPOS_DEST, "Sin destacados"], reccat: [...CATEGORIAS, "Sin reclamo"],
   recest: [...RECLAMO_ESTADOS, "Sin reclamo"], opsub: [...SUBS, "Sin oportunidad"], opest: [...OPORT_ESTADOS, "Sin oportunidad"], medio: ["Visita presencial", ...MEDIOS_CASO, "Sin dato"] };
 const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", ...Object.fromEntries(DBK.map(k => [k, []])), estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });
@@ -3878,7 +3878,7 @@ function renderDash() {
   const kpis = `<div class="db-kpis">
     ${kpi("Visitas realizadas", nfmt(V.length), `${nfmt(V.length / nMes)} por mes con visitas`, "var(--leaf)")}
     ${kpi("Productores visitados", nfmt(cs.length), `${cs.filter(c => isEstr(c.nombre)).length} estratégicos`, "#2C7FB8")}
-    ${(() => { const hd = haDetalle(cs), cc = ["1", "2", "3", "4"].filter(k => hd.cos[k]).map(k => `${nfmt(hd.cos[k])} en ${k}ª cosecha`); return kpi("Hectáreas productivas", nfmt(ha), [cc.join(" · "), hd.fuera ? `${nfmt(hd.fuera)} ha ya superaron su vida útil (no se cuentan)` : "", hd.sinDesglose ? `${nfmt(hd.sinDesglose)} ha sin desglose por cosecha` : ""].filter(Boolean).join(" · ") || (cs.length ? `${nfmt(ha / cs.length)} ha por productor` : "—"), "#5C6F2A"); })()}
+    ${(() => { const hd = haDetalle(cs), cc = ["1", "2", "3", "4"].filter(k => hd.cos[k]).map(k => `${nfmt(hd.cos[k])} en ${k}° año`); return kpi("Hectáreas productivas", nfmt(ha), [cc.join(" · "), hd.fuera ? `${nfmt(hd.fuera)} ha ya superaron su vida útil (no se cuentan)` : "", hd.sinDesglose ? `${nfmt(hd.sinDesglose)} ha sin desglose por año` : ""].filter(Boolean).join(" · ") || (cs.length ? `${nfmt(ha / cs.length)} ha por productor` : "—"), "#5C6F2A"); })()}
     ${kpi("Reclamos", nfmt(rec.length), `${recAb} abiertos · ${pct(rec.length - recAb, rec.length)} resueltos`, "var(--berry)")}
     ${kpi("Oportunidades", nfmt(op.length), `${opDer} derivadas a Ventas o más`, "#7A5BB5")}
     ${kpi("Riesgos", nfmt(ries), `en ${A.filter(v => countTipo(v, "Riesgo")).length} registros`, "#C27A2C")}
@@ -3929,7 +3929,7 @@ function renderDash() {
 }
 function dbResHtml(v) {
   const R = cuadroRows(v).filter(r => r.res || r.estado), cut = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
-  const vr = R.map(r => `<div><b>${esc(r.n)}${r.a ? " " + r.a + "ª cos." : ""}</b>${r.estado ? ` <span class="pill e-${r.estado}">${r.estado}</span>` : ""}${r.res ? " " + esc(cut(r.res, 160)) : ""}</div>`).join("");
+  const vr = R.map(r => `<div><b>${esc(r.n)}${r.a ? " " + r.a + "° año" : ""}</b>${r.estado ? ` <span class="pill e-${r.estado}">${r.estado}</span>` : ""}${r.res ? " " + esc(cut(r.res, 160)) : ""}</div>`).join("");
   const nt = String(v.notas || "").trim();
   const notas = nt ? `<div class="db-nota" title="${esc(nt)}"><b>Notas:</b> ${esc(cut(nt, 240))}</div>` : "";
   return vr + notas || '<span class="muted">—</span>';
@@ -3937,7 +3937,7 @@ function dbResHtml(v) {
 function dbPaint() { document.querySelectorAll("#v-dash [data-dbc]").forEach(x => { const sp = S.dbSpecs && S.dbSpecs[x.dataset.dbc]; if (sp) dbCols(x, sp); }); }
 function dbCsv() {
   const head = ["Fecha", "Registro", "Productor", "Estratégico", "Zona", "Región", "Comuna", "Tipo de visita", "Estado del cultivo", "Variedades", "Superficie (ha)", "Reclamos", "Reclamos abiertos", "Oportunidades", "Riesgos", "Puntos destacados", "Resultados por variedad", "Notas de la visita"];
-  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.ev ? (v.tipoEvento || "Evento") : v.caso ? "Registro sin visita" : "Visita", v.cliente || v.nombre || "", isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna || v.lugar || "", v.caso || v.ev ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | "), cuadroRows(v).filter(r => r.res || r.estado).map(r => `${r.n}${r.a ? " " + r.a + "ª cos." : ""}: ${r.estado || "s/e"}${r.res ? " - " + r.res : ""}`).join(" | "), v.notas || ""]);
+  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.ev ? (v.tipoEvento || "Evento") : v.caso ? "Registro sin visita" : "Visita", v.cliente || v.nombre || "", isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna || v.lugar || "", v.caso || v.ev ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | "), cuadroRows(v).filter(r => r.res || r.estado).map(r => `${r.n}${r.a ? " " + r.a + "° año" : ""}: ${r.estado || "s/e"}${r.res ? " - " + r.res : ""}`).join(" | "), v.notas || ""]);
   saveCsv(`dashboard-visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
 document.addEventListener("click", ev => {
