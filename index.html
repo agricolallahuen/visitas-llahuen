@@ -338,6 +338,7 @@ body.dbwide .wrap { max-width: 1380px; }
 #v-mapa { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
 #v-mapa[hidden] { display: none; }
 .mp-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-radius: 16px; padding: 16px 20px; color: #fff; background: linear-gradient(120deg, #1E4A33, var(--leaf) 65%, #3E8A5E); box-shadow: 0 4px 14px color-mix(in srgb, var(--leaf) 30%, transparent); }
+.mp-ctl { display: flex; flex-direction: column; gap: 10px; }
 .mp-hero img { width: 74px; height: 74px; object-fit: contain; background: #fff; border-radius: 14px; padding: 6px; flex: none; }
 .mp-hero > div:not(.mp-hero-b) { flex: 1; min-width: 200px; }
 .mp-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(32px, 5vw, 50px); line-height: 1.02; color: #fff; }
@@ -408,13 +409,27 @@ body.dbwide .wrap { max-width: 1380px; }
 .dbhero.mphero .dbhero-go { color: #1D4E6B; }
 @media (max-width: 1100px) { .mp-grid { grid-template-columns: minmax(0, 1fr) 330px; } }
 @media (max-width: 980px) {
-  .mp-grid { grid-template-columns: 1fr; }
-  #mp-map { height: 58vh; min-height: 340px; }
-  .mp-side { max-height: none; min-height: 0; overflow: visible; }
+  /* en teléfono y tablet: resumen y filtros ARRIBA del mapa (si quedan abajo, al deslizar se mueve el mapa y no se llega a ellos) */
+  .mp-grid { display: flex; flex-direction: column; gap: 10px; }
+  .mp-side { display: contents; }
+  .mp-ctl { order: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .mp-mapcol { order: 1; }
+  #mp-tabs { order: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  #mp-map { height: 52vh; min-height: 300px; }
   .mp-f3 { grid-template-columns: 1fr 1fr 1fr; }
-  .mp-hero img { width: 56px; height: 56px; }
+  .mp-hero { padding: 12px 14px; gap: 10px; }
+  .mp-hero img { width: 48px; height: 48px; }
+  .mp-hero h1 { font-size: 26px; }
+  .mp-hero p { font-size: 14px; }
 }
-@media (max-width: 560px) { .mp-f3 { grid-template-columns: 1fr; } .mp-hero-b { width: 100%; } }
+@media (max-width: 560px) {
+  .mp-f3 { grid-template-columns: 1fr 1fr; }
+  .mp-f3 .field:last-child { grid-column: 1 / -1; }
+  .mp-f2 { grid-template-columns: 1fr; }
+  .mp-hero-b { width: 100%; }
+  .mp-hero-b .btn { flex: 1; min-height: 36px; padding: 4px 10px; font-size: 13px; }
+  .mp-sum b { font-size: 18px; }
+}
 #v-dash { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
 #v-dash[hidden] { display: none; }
 .db-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -432,6 +447,9 @@ body.dbwide .wrap { max-width: 1380px; }
 .db-sec { padding: 8px 2px; border-bottom: 1px solid var(--line); }
 .db-sec:last-child { border-bottom: 0; }
 .db-sec h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; justify-content: space-between; font-family: var(--font-body); }
+.db-more { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.db-more > summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--leaf); padding: 2px 0; }
+.db-more[open] > summary { margin-bottom: 4px; }
 .db-sec h4 button { border: 0; background: none; color: var(--leaf); font-size: 11.5px; cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 600; padding: 0; }
 .db-sec select, .db-sec input[type=date], .db-sec input[type=search] { width: 100%; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .db-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -3613,16 +3631,44 @@ document.addEventListener("click", ev => {
 /* ===================== dashboard (filtros y parámetros tipo Tableau) ===================== */
 const MES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const DBM = { visitas: "Visitas", productores: "Productores", ha: "Hectáreas", reclamos: "Reclamos", abiertos: "Reclamos abiertos", oport: "Oportunidades", riesgos: "Riesgos", puntos: "Puntos destacados" };
-const DBDIMS = { zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo" };
+const DBDIMS = { zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo",
+  comuna: "Comuna", fotoper: "Fotoperíodo", anios: "Año de cultivo", estvar: "Estado de la variedad", etapa: "Etapa del cultivo", fito: "Sanidad (fitosanitario)",
+  sup: "Superficie del predio", plant: "Mes de plantación", cosecha: "Mes de cosecha", dest: "Tipo de punto destacado", reccat: "Categoría de reclamo",
+  recest: "Estado del reclamo", opsub: "Tipo de oportunidad", opest: "Estado de la oportunidad", medio: "Medio (registros sin visita)" };
+const DBK_MAIN = ["zona", "region", "cliente", "variedad", "tipo", "estado"], DBK_MORE = Object.keys(DBDIMS).filter(k => !DBK_MAIN.includes(k)), DBK = [...DBK_MAIN, ...DBK_MORE];
+const dbLotes = v => Object.values(v.evalVar || {}).flatMap(e => Object.values(lotesOf(e) || {}));
+const dbMesLab = f => /^\d{4}-\d{2}/.test(f || "") ? MES_L[+f.slice(5, 7) - 1] + " " + f.slice(0, 4) : null;
+const dbMesOrd = k => { const [m, y] = String(k).split(" "); const i = MES_L.indexOf(m); return i < 0 ? "9999" : y + String(i + 1).padStart(2, "0"); };
+const dbOr = (L, none) => { const u = uniq(L.filter(Boolean)); return u.length ? u : [none]; };
+const dbDest = (v, t, f) => (v.destacados || []).filter(d => d.tipo === t).map(f);
+const DBSUP = [[0, 5, "Menos de 5 ha"], [5, 10, "5 a 10 ha"], [10, 20, "10 a 20 ha"], [20, Infinity, "Más de 20 ha"]];
 const DBDIM = {
   zona: v => [zonaV(v)],
   region: v => [v.region || "Sin región"],
   cliente: v => [v.cliente || "—"],
   variedad: v => (v.variedades && v.variedades.length ? v.variedades : [SINVAR]),
   tipo: v => [v.caso ? "Registro sin visita" : (v.tipo || "Sin tipo")],
-  estado: v => [v.caso ? "Sin dato" : (v.estado || "Sin dato")]
+  estado: v => [v.caso ? "Sin dato" : (v.estado || "Sin dato")],
+  comuna: v => [v.comuna || "Sin comuna"],
+  fotoper: v => dbOr((v.variedades || []).map(n => fotoper(n, v)), "Sin dato"),
+  anios: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => (e.anios || []).map(a => a + "° año")), "Sin dato"),
+  estvar: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => [e.estado, ...Object.values(lotesOf(e) || {}).map(l => l.estado)]), "Sin dato"),
+  etapa: v => dbOr([...(v.etapas || []), v.etapa], "Sin dato"),
+  fito: v => dbOr([v.fito, ...dbLotes(v).map(l => l.fito)], "Sin dato"),
+  sup: v => { const n = Number(v.superficie) || Object.values(v.evalVar || {}).reduce((t, e) => t + (Number(e.ha) || 0), 0); if (!(n > 0)) return ["Sin dato"]; const r = DBSUP.find(([a, b]) => n >= a && n < b); return [r[2]]; },
+  plant: v => dbOr(dbLotes(v).map(l => dbMesLab(l.fplant)), "Sin dato"),
+  cosecha: v => dbOr(dbLotes(v).map(l => dbMesLab(l.cosecha)), "Sin dato"),
+  dest: v => dbOr((v.destacados || []).map(d => d.tipo), "Sin destacados"),
+  reccat: v => dbOr(dbDest(v, "Reclamo", d => CATEGORIAS.includes(d.categoria) ? d.categoria : "Otro"), "Sin reclamo"),
+  recest: v => dbOr(dbDest(v, "Reclamo", d => d.estado || "Abierto"), "Sin reclamo"),
+  opsub: v => dbOr(dbDest(v, "Oportunidad", d => d.sub || "Otra"), "Sin oportunidad"),
+  opest: v => dbOr(dbDest(v, "Oportunidad", d => d.estado || "Detectada"), "Sin oportunidad"),
+  medio: v => [v.caso ? (v.medio || "Sin dato") : "Visita presencial"]
 };
-const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", zona: [], region: [], cliente: [], variedad: [], tipo: [], estado: [], estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });
+const DBKEYS = { estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "Sin dato"],
+  fotoper: ["Día corto", "Día neutro", "Sin dato"], sup: [...DBSUP.map(x => x[2]), "Sin dato"], dest: [...TIPOS_DEST, "Sin destacados"], reccat: [...CATEGORIAS, "Sin reclamo"],
+  recest: [...RECLAMO_ESTADOS, "Sin reclamo"], opsub: [...SUBS, "Sin oportunidad"], opest: [...OPORT_ESTADOS, "Sin oportunidad"], medio: ["Visita presencial", ...MEDIOS_CASO, "Sin dato"] };
+const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", ...Object.fromEntries(DBK.map(k => [k, []])), estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });
 S.dash = Object.assign(DB0(), (typeof lsGet === "function" && lsGet("dash")) || {});
 let DB_INIT = !S.dash.anio;
 const dbSave = () => { try { localStorage.setItem("llahuen.dash", JSON.stringify(S.dash)); } catch (e) { } };
@@ -3637,7 +3683,7 @@ function dbDateOk(f, skipMes) {
 }
 function dbPass(v, skip) {
   const D = S.dash; if (!dbDateOk(v.fecha, skip === "mes")) return false;
-  for (const k in DBDIM) { if (k === skip) continue; const sel = D[k]; if (sel.length && !DBDIM[k](v).some(x => sel.includes(x))) return false; }
+  for (const k in DBDIM) { if (k === skip) continue; const sel = D[k] || []; if (sel.length && !DBDIM[k](v).some(x => sel.includes(x))) return false; }
   if (D.estr && !isEstr(v.cliente)) return false;
   return true;
 }
@@ -3743,19 +3789,20 @@ function renderDash() {
   // ----- slicers (cada lista se cuenta con los demás filtros aplicados)
   const optList = dim => {
     const base = dbSet(dim), cnt = new Map(); base.forEach(v => DBDIM[dim](v).forEach(k => cnt.set(k, (cnt.get(k) || 0) + 1)));
-    let keys = dim === "zona" ? [...ZONAS, "Sin zona"] : dim === "estado" ? [...ESTADOS, "Sin dato"] : dim === "tipo" ? [...TIPOS_VISITA, "Registro sin visita", "Sin tipo"] : dim === "region" ? [...REGIONES.map(r => r.n), "Sin región"] : null;
-    if (!keys) keys = uniq(dbAll().filter(v => dbDateOk(v.fecha)).flatMap(DBDIM[dim])).sort((a, b) => a.localeCompare(b, "es"));
-    else keys = keys.filter(k => cnt.get(k) || D[dim].includes(k));
-    const srch = dim === "cliente" ? `<input type="search" placeholder="Buscar productor…" data-dbq="cliente" aria-label="Buscar productor" style="margin-bottom:6px">` : "";
+    let keys = dim === "zona" ? [...ZONAS, "Sin zona"] : dim === "tipo" ? [...TIPOS_VISITA, "Registro sin visita", "Sin tipo"] : dim === "region" ? [...REGIONES.map(r => r.n), "Sin región"] : DBKEYS[dim] ? [...DBKEYS[dim]] : null;
+    if (!keys) { keys = uniq(dbAll().filter(v => dbDateOk(v.fecha)).flatMap(DBDIM[dim])); keys.sort(dim === "plant" || dim === "cosecha" ? (a, b) => dbMesOrd(a).localeCompare(dbMesOrd(b)) : (a, b) => a.localeCompare(b, "es")); }
+    else { keys = uniq([...keys, ...[...cnt.keys()].filter(k => !keys.includes(k))]); keys = keys.filter(k => cnt.get(k) || D[dim].includes(k)); }
+    const srch = dim === "cliente" || dim === "comuna" ? `<input type="search" placeholder="Buscar ${dim === "cliente" ? "productor" : "comuna"}…" data-dbq="${dim}" aria-label="Buscar ${dim === "cliente" ? "productor" : "comuna"}" style="margin-bottom:6px">` : "";
     return `<div class="db-sec"><h4>${DBDIMS[dim]}${D[dim].length ? `<button type="button" data-dbx="clr" data-v="${dim}">Quitar (${D[dim].length})</button>` : ""}</h4>${srch}<div class="db-list" data-l="${dim}">${keys.length ? keys.map(k => `<button type="button" class="db-opt${cnt.get(k) ? "" : " zero"}" data-dbx="${dim}" data-v="${esc(k)}" aria-pressed="${D[dim].includes(k)}" data-n="${esc(norm(k))}"><span>${esc(k)}</span><em>${cnt.get(k) || 0}</em></button>`).join("") : `<span class="muted small">Sin opciones</span>`}</div></div>`;
   };
   const mesCnt = new Map(); dbSet("mes").forEach(v => { const k = +(v.fecha || "").slice(5, 7); mesCnt.set(k, (mesCnt.get(k) || 0) + 1); });
-  const nAct = ["zona", "region", "cliente", "variedad", "tipo", "estado"].reduce((s, k) => s + D[k].length, 0) + D.meses.length + (D.desde || D.hasta ? 1 : 0) + (D.estr ? 1 : 0);
+  const nAct = DBK.reduce((s, k) => s + (D[k] || []).length, 0) + D.meses.length + (D.desde || D.hasta ? 1 : 0) + (D.estr ? 1 : 0);
   const side = `<details class="db-side" ${wide || D.fopen ? "open" : ""}><summary>Filtros${nAct ? ` <span class="chip">${nAct} activo${nAct === 1 ? "" : "s"}</span>` : ""}<span class="muted small">${wide || D.fopen ? "" : "tocar para abrir"}</span></summary><div class="db-secs">
     <div class="db-sec"><h4>Año</h4><select data-dbs="anio" ${D.desde || D.hasta ? "disabled title=\"Se usa el rango de fechas\"" : ""}><option value="">Todos los años</option>${yrs.map(y => `<option ${y === D.anio ? "selected" : ""}>${y}</option>`).join("")}</select></div>
     <div class="db-sec"><h4>Mes${D.meses.length ? `<button type="button" data-dbx="clr" data-v="mes">Quitar (${D.meses.length})</button>` : ""}</h4><div class="db-months">${MES_L.map((l, i) => `<button type="button" data-dbx="mes" data-v="${i + 1}" aria-pressed="${D.meses.includes(i + 1)}" class="${mesCnt.get(i + 1) ? "" : "nodata"}" title="${mesCnt.get(i + 1) || 0} registros">${l}</button>`).join("")}</div></div>
     <div class="db-sec"><h4>Rango de fechas${D.desde || D.hasta ? `<button type="button" data-dbx="clr" data-v="rango">Quitar</button>` : ""}</h4><div style="display:grid;gap:4px"><input type="date" data-dbs="desde" value="${esc(D.desde)}" aria-label="Desde"><input type="date" data-dbs="hasta" value="${esc(D.hasta)}" aria-label="Hasta"></div></div>
-    ${["zona", "region", "cliente", "variedad", "tipo", "estado"].map(optList).join("")}
+    ${DBK_MAIN.map(optList).join("")}
+    ${(() => { const nm = DBK_MORE.reduce((t, k) => t + (D[k] || []).length, 0); return `<details class="db-more"${nm || D.mopen ? " open" : ""}><summary>Más variables${nm ? ` <span class="chip">${nm}</span>` : ""}</summary>${DBK_MORE.map(optList).join("")}</details>`; })()}
     <div class="db-sec"><label class="db-chk"><input type="checkbox" data-dbs="estr" ${D.estr ? "checked" : ""}> Solo clientes estratégicos</label></div>
   </div></details>`;
   // ----- parámetros
@@ -3767,7 +3814,7 @@ function renderDash() {
   const chipsAct = [];
   if (D.desde || D.hasta) chipsAct.push([`${D.desde ? fmtD(D.desde) : "inicio"} → ${D.hasta ? fmtD(D.hasta) : "hoy"}`, "clr", "rango"]);
   D.meses.slice().sort((a, b) => a - b).forEach(x => chipsAct.push([MES_L[x - 1], "mes", x]));
-  ["zona", "region", "cliente", "variedad", "tipo", "estado"].forEach(k => D[k].forEach(x => chipsAct.push([`${DBDIMS[k]}: ${x}`, k, x])));
+  DBK.forEach(k => (D[k] || []).forEach(x => chipsAct.push([`${DBDIMS[k]}: ${x}`, k, x])));
   if (D.estr) chipsAct.push(["Solo estratégicos", "clr", "estr"]);
   const per = D.desde || D.hasta ? "" : (D.anio ? "Año " + D.anio : "Todos los años");
   const active = `<div class="db-active"><span class="muted small">${per ? `<b>${per}</b>` : ""}${chipsAct.length ? (per ? " · " : "") + "filtros:" : (per ? " · sin otros filtros" : "")}</span>${chipsAct.map(([l, k, v]) => `<button type="button" class="chip" data-dbx="${k}" data-v="${esc(v)}" aria-label="Quitar ${esc(l)}">${esc(l)} ✕</button>`).join("")}</div>`;
@@ -3828,6 +3875,7 @@ function renderDash() {
     </div>`;
   el.innerHTML = `<div class="db-top"><h2>${(() => { const lg = document.getElementById("logo"); return lg && lg.src ? `<img class="db-logo" src="${lg.src}" alt="Agrícola Llahuen">` : ico("chart", "sm"); })()}Dashboard de visitas</h2><button class="btn" data-act="go" data-v="report">‹ Volver a Reportes</button></div>${params}${active}<div class="db-grid">${side}<div class="db-main">${main}</div></div>`;
   keepScroll.forEach(([k, t]) => { const x = el.querySelector(`.db-list[data-l="${k}"]`); if (x) x.scrollTop = t; });
+  const dm = el.querySelector(".db-more"); if (dm) dm.addEventListener("toggle", () => { S.dash.mopen = dm.open; dbSave(); });
   const sd = el.querySelector(".db-side"); if (sd) sd.addEventListener("toggle", () => { if (!window.matchMedia("(min-width: 981px)").matches) { S.dash.fopen = sd.open; dbSave(); } });
   dbPaint();
 }
@@ -3861,8 +3909,8 @@ document.addEventListener("change", ev => {
   dbSave(); renderDash();
 });
 document.addEventListener("input", ev => {
-  const t = ev.target; if (!t.dataset || t.dataset.dbq !== "cliente") return; const q = norm(t.value);
-  document.querySelectorAll('#v-dash .db-list[data-l="cliente"] .db-opt').forEach(b => { b.hidden = q && !b.dataset.n.includes(q); });
+  const t = ev.target; if (!t.dataset || !t.dataset.dbq) return; const q = norm(t.value);
+  document.querySelectorAll(`#v-dash .db-list[data-l="${t.dataset.dbq}"] .db-opt`).forEach(b => { b.hidden = q && !b.dataset.n.includes(q); });
 });
 
 
@@ -3946,7 +3994,7 @@ function mpSkeleton() {
   <div class="mp-grid">
     <div class="mp-mapcol"><div id="mp-map" role="region" aria-label="Mapa de productores"></div>
       <div class="mp-leg" id="mp-leg"></div></div>
-    <aside class="mp-side">
+    <aside class="mp-side"><div class="mp-ctl">
       <h3 class="mp-t">Resumen</h3>
       <div class="mp-sum" id="mp-sum"></div>
       <div class="mp-f3">
@@ -3965,7 +4013,7 @@ function mpSkeleton() {
         <label class="chk"><input type="checkbox" id="mp-aprox" ${F.aprox ? "checked" : ""}> Mostrar los que no tienen coordenada (en la capital regional)</label>
       </details>
       <div class="two"><button class="btn" data-mpx="fit">Ver todos en el mapa</button><button class="btn ghost" data-mpx="clear">Quitar filtros</button></div>
-      <div id="mp-tabs"></div>
+      </div><div id="mp-tabs"></div>
     </aside>
   </div>`;
 }
