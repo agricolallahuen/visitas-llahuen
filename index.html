@@ -1139,7 +1139,7 @@ function renderDetail() {
   const kv = [
     ["Fecha", fmtD(v.fecha)], ["Tipo de visita", v.tipo || "—"], ["Zona", zonaV(v)], ["Región", v.region || "—"], ["Comuna", v.comuna || "—"],
     ["Predio", v.predio || "—"], ["Contacto", v.contacto || "—"], ["Superficie", v.superficie ? nfmt(v.superficie) + " ha" : "—"],
-    ["Plantación", fmtD(v.plantacion)], ["Etapa", v.etapa || "—"], ["Próxima visita", fmtD(v.proxima)]
+    ["Etapa", v.etapa || "—"], ["Próxima visita", fmtD(v.proxima)]
   ].map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("");
   const evs = v.variedades.filter(n => v.evalVar[n]).map(n => { const e = v.evalVar[n], L = lotesOf(e);
     const lines = Object.keys(L).sort().map(k => { const l = L[k]; return `<div class="small"><b>${lotLabel(k)}</b>${l.estado ? " · " + esc(l.estado) : ""}${l.fito ? " · fitosanidad: " + esc(l.fito.toLowerCase()) : ""}${l.resultado ? " — " + esc(l.resultado) : ""}${l.fitoD ? `<div class="muted">${esc(l.fitoD)}</div>` : ""}${l.fplant ? `<div class="muted">Plantación: ${fmtD(l.fplant)}</div>` : ""}${l.cosecha ? `<div class="muted">Cosecha: ${fmtD(l.cosecha)}</div>` : ""}${l.ha ? `<div class="muted">${nfmt(l.ha)} ha</div>` : ""}</div>`; }).join("");
@@ -1323,7 +1323,6 @@ function renderForm() {
         <div style="display:flex; gap:8px; margin-top:6px"><input type="text" id="f-newvar" placeholder="Otra variedad" aria-label="Agregar otra variedad"><button class="btn" data-act="addvar">Agregar</button></div></div>
       <div class="grid2">
         <div class="field"><label for="f-sup">Superficie (ha)</label><div class="decrow"><input type="text" id="f-sup" data-dec="1" pattern="[0-9]*[.,]?[0-9]*" inputmode="decimal" autocomplete="off" value="${esc(F.superficie)}"><button type="button" class="btn dotbtn" data-dot="1" tabindex="-1" aria-label="Insertar punto decimal">.</button></div></div>
-        <div class="field"><label for="f-plant">Fecha de plantación</label><input type="date" id="f-plant" value="${esc(F.plantacion)}"></div>
       </div>
       <div class="field"><label>Etapa del cultivo <span class="muted small">(puedes marcar varias)</span></label><div class="chips" id="etapachips"></div></div>
     </div>
@@ -1604,7 +1603,7 @@ function collectForm() {
   const F = S.form, g = id => $(id).value.trim();
   F.fecha = $("#f-fecha").value; F.tipo = $("#f-tipov").value; F.cliente = g("#f-cliente"); F.predio = g("#f-predio"); F.contacto = g("#f-contacto");
   F.estrategico = $("#f-estr").checked;
-  F.region = $("#f-region").value; F.comuna = g("#f-comuna"); F.superficie = $("#f-sup").value; F.plantacion = $("#f-plant").value; F.etapa = (F.etapas || []).join(" + ");
+  F.region = $("#f-region").value; F.comuna = g("#f-comuna"); F.superficie = $("#f-sup").value; F.etapa = (F.etapas || []).join(" + ");
   F.manejo = g("#f-manejo");
   F.notas = $("#f-notas").value.trim(); F.recomendaciones = $("#f-reco").value.trim(); F.proxima = $("#f-prox").value;
   const c = parseCoords($("#f-coords").value);
@@ -2208,10 +2207,10 @@ function repInforme(vs) {
 
 /* ===================== exportación ===================== */
 function exportAll() {
-  const head = ["Fecha", "Cliente", "Estratégico", "Predio", "Contacto", "Zona", "Región", "Comuna", "Latitud", "Longitud", "Coordenada", "Tipo de visita", "Etapa", "Estado del cultivo", "Estado fitosanitario", "Detalle fitosanitario", "Manejo agronómico", "Variedades", "Evaluación por variedad", "Superficie (ha)", "Plantación", "Puntos destacados", "Notas", "Recomendaciones", "Próxima visita", "N° fotos"];
+  const head = ["Fecha", "Cliente", "Estratégico", "Predio", "Contacto", "Zona", "Región", "Comuna", "Latitud", "Longitud", "Coordenada", "Tipo de visita", "Etapa", "Estado del cultivo", "Estado fitosanitario", "Detalle fitosanitario", "Manejo agronómico", "Variedades", "Evaluación por variedad", "Superficie (ha)", "Fechas de plantación y cosecha por variedad", "Puntos destacados", "Notas", "Recomendaciones", "Próxima visita", "N° fotos"];
   const rows = sortedVisits().map(v => [v.fecha, v.cliente, isEstr(v.cliente) ? "Sí" : "", v.predio, v.contacto, zonaV(v), v.region, v.comuna, v.lat, v.lng, v.coordAprox ? "aprox. región" : "medida", v.tipo, v.etapa, v.estado, v.fito, v.fitoDetalle, v.manejo, v.variedades.map(n => n + (fotoper(n, v) ? " (" + fotoper(n, v) + ")" : "") + (aniosVar(v, n) ? " [" + aniosVar(v, n) + " año]" : "")).join(", "),
     Object.entries(v.evalVar).map(([n, e]) => `${n}: ${e.estado || "s/e"}${(e.anios || []).length ? " [" + anioTxt(e.anios) + " año]" : ""}${e.resultado ? " - " + e.resultado : ""}${e.nueva ? " [nueva, " + e.adopcion + (e.protocolo ? ", protocolo entregado" : "") + "]" : ""}`).join(" | "),
-    v.superficie, v.plantacion, v.destacados.map(d => d.tipo + ": " + d.texto).join(" | "), v.notas, v.recomendaciones, v.proxima, v.fotos.length]);
+    v.superficie, Object.entries(v.evalVar).map(([n, e]) => { const L = lotesOf(e), f = Object.keys(L).sort().map(k => [L[k].fplant ? "plantación " + fmtD(L[k].fplant) : "", L[k].cosecha ? "cosecha " + fmtD(L[k].cosecha) : ""].filter(Boolean).join(", ")).filter(Boolean); return f.length ? n + ": " + f.join("; ") : ""; }).filter(Boolean).join(" | "), v.destacados.map(d => d.tipo + ": " + d.texto).join(" | "), v.notas, v.recomendaciones, v.proxima, v.fotos.length]);
   saveCsv(`visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
 function exportReclamos() {
@@ -2707,7 +2706,7 @@ async function saveVisitsPdf(ids) {
       kv("Cliente", v.cliente + (isEstr(v.cliente) ? " (estratégico)" : "")); kv("Predio", v.predio); kv("Contacto", v.contacto);
       kv("Zona / región", [zonaV(v), v.region].filter(Boolean).join(" / ")); kv("Comuna", v.comuna);
       if (v.lat != null) kv("Ubicación", `${Number(v.lat).toFixed(5)}, ${Number(v.lng).toFixed(5)}${v.coordAprox ? " (referencia de la región)" : v.prec ? ` (precisión +/- ${v.prec} m)` : ""}`);
-      kv("Superficie", v.superficie ? nfmt(v.superficie) + " ha" : ""); kv("Fecha de plantación", v.plantacion ? fmtD(v.plantacion) : "");
+      kv("Superficie", v.superficie ? nfmt(v.superficie) + " ha" : ""); 
       kv("Etapa del cultivo", (v.etapas && v.etapas.length ? v.etapas.join(" + ") : v.etapa)); kv("Estado general", v.estado); kv("Próxima visita", v.proxima ? fmtD(v.proxima) : "");
       const vars = v.variedades || [];
       if (vars.length) {
@@ -3281,7 +3280,7 @@ document.addEventListener("click", async ev => {
   }
   else if (a === "open") { S.detailId = t.dataset.id; show("detail"); }
   else if (a === "edit") { const v = byId(t.dataset.id); openForm({ ...JSON.parse(JSON.stringify(v)), nuevas: [] }); }
-  else if (a === "again") { const v = byId(t.dataset.id); openForm({ cliente: v.cliente, estrategico: isEstr(v.cliente), predio: v.predio, contacto: v.contacto, region: v.region, comuna: v.comuna, lat: v.coordAprox ? null : v.lat, lng: v.coordAprox ? null : v.lng, variedades: [...v.variedades], evalVar: Object.fromEntries(v.variedades.filter(n => ((v.evalVar || {})[n] || {}).anios && v.evalVar[n].anios.length).map(n => [n, { anios: [...v.evalVar[n].anios] }])), superficie: v.superficie ?? "", plantacion: v.plantacion || "", etapa: v.etapa || "", etapas: [...(v.etapas || [])] }); }
+  else if (a === "again") { const v = byId(t.dataset.id); openForm({ cliente: v.cliente, estrategico: isEstr(v.cliente), predio: v.predio, contacto: v.contacto, region: v.region, comuna: v.comuna, lat: v.coordAprox ? null : v.lat, lng: v.coordAprox ? null : v.lng, variedades: [...v.variedades], evalVar: Object.fromEntries(v.variedades.filter(n => ((v.evalVar || {})[n] || {}).anios && v.evalVar[n].anios.length).map(n => [n, { anios: [...v.evalVar[n].anios] }])), superficie: v.superficie ?? "", etapa: v.etapa || "", etapas: [...(v.etapas || [])] }); }
   else if (a === "cancelform") { (S.form.nuevas || []).forEach(n => URL.revokeObjectURL(n.url)); clearDraft(); S.form = null; show(S.detailId && byId(S.detailId) ? "detail" : "list"); }
   else if (a === "estado") { S.form.estado = S.form.estado === t.dataset.v ? "" : t.dataset.v; document.querySelectorAll("#seg-estado button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.form.estado)); }
   else if (a === "fito") { S.form.fito = S.form.fito === t.dataset.v ? "" : t.dataset.v; document.querySelectorAll("#seg-fito button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.form.fito)); }
@@ -3406,7 +3405,7 @@ document.addEventListener("change", ev => {
     const prev = sortedVisits().find(v => norm(v.cliente) === norm(t.value));
     if (prev && !S.form.id) {
       const set = (id, val) => { const e = $(id); if (e && !e.value && val) e.value = val; };
-      set("#f-predio", prev.predio); set("#f-contacto", prev.contacto); set("#f-comuna", prev.comuna); set("#f-sup", prev.superficie); set("#f-plant", prev.plantacion);
+      set("#f-predio", prev.predio); set("#f-contacto", prev.contacto); set("#f-comuna", prev.comuna); set("#f-sup", prev.superficie);
       if (isEstr(prev.cliente)) $("#f-estr").checked = true;
       if (!$("#f-region").value && prev.region) { $("#f-region").value = prev.region; S.form.region = prev.region; $("#zonetag").textContent = zonaV(prev); }
       if (!$("#f-coords").value && !prev.coordAprox && prev.lat != null) { $("#f-coords").value = `${prev.lat}, ${prev.lng}`; S.form.lat = prev.lat; S.form.lng = prev.lng; updateCoordHint(); }
