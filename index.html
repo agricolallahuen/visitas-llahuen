@@ -3631,11 +3631,11 @@ document.addEventListener("click", ev => {
 /* ===================== dashboard (filtros y parámetros tipo Tableau) ===================== */
 const MES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const DBM = { visitas: "Visitas", productores: "Productores", ha: "Hectáreas", reclamos: "Reclamos", abiertos: "Reclamos abiertos", oport: "Oportunidades", riesgos: "Riesgos", puntos: "Puntos destacados" };
-const DBDIMS = { zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo",
+const DBDIMS = { clase: "Tipo de registro", zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo",
   comuna: "Comuna", fotoper: "Fotoperíodo", anios: "Año de cultivo", estvar: "Estado de la variedad", etapa: "Etapa del cultivo", fito: "Sanidad (fitosanitario)",
   sup: "Superficie del predio", plant: "Mes de plantación", cosecha: "Mes de cosecha", dest: "Tipo de punto destacado", reccat: "Categoría de reclamo",
   recest: "Estado del reclamo", opsub: "Tipo de oportunidad", opest: "Estado de la oportunidad", medio: "Medio (registros sin visita)" };
-const DBK_MAIN = ["zona", "region", "cliente", "variedad", "tipo", "estado"], DBK_MORE = Object.keys(DBDIMS).filter(k => !DBK_MAIN.includes(k)), DBK = [...DBK_MAIN, ...DBK_MORE];
+const DBK_MAIN = ["clase", "zona", "region", "cliente", "variedad", "tipo", "estado"], DBK_MORE = Object.keys(DBDIMS).filter(k => !DBK_MAIN.includes(k)), DBK = [...DBK_MAIN, ...DBK_MORE];
 const dbLotes = v => Object.values(v.evalVar || {}).flatMap(e => Object.values(lotesOf(e) || {}));
 const dbMesLab = f => /^\d{4}-\d{2}/.test(f || "") ? MES_L[+f.slice(5, 7) - 1] + " " + f.slice(0, 4) : null;
 const dbMesOrd = k => { const [m, y] = String(k).split(" "); const i = MES_L.indexOf(m); return i < 0 ? "9999" : y + String(i + 1).padStart(2, "0"); };
@@ -3643,12 +3643,13 @@ const dbOr = (L, none) => { const u = uniq(L.filter(Boolean)); return u.length ?
 const dbDest = (v, t, f) => (v.destacados || []).filter(d => d.tipo === t).map(f);
 const DBSUP = [[0, 5, "Menos de 5 ha"], [5, 10, "5 a 10 ha"], [10, 20, "10 a 20 ha"], [20, Infinity, "Más de 20 ha"]];
 const DBDIM = {
+  clase: v => [v.ev ? (v.tipoEvento || "Otro") : v.caso ? "Registro sin visita" : "Visita a productor"],
   zona: v => [zonaV(v)],
   region: v => [v.region || "Sin región"],
-  cliente: v => [v.cliente || "—"],
+  cliente: v => [v.ev ? "— (evento o actividad)" : (v.cliente || "—")],
   variedad: v => (v.variedades && v.variedades.length ? v.variedades : [SINVAR]),
-  tipo: v => [v.caso ? "Registro sin visita" : (v.tipo || "Sin tipo")],
-  estado: v => [v.caso ? "Sin dato" : (v.estado || "Sin dato")],
+  tipo: v => [v.ev ? "Evento o actividad" : v.caso ? "Registro sin visita" : (v.tipo || "Sin tipo")],
+  estado: v => [v.caso || v.ev ? "Sin dato" : (v.estado || "Sin dato")],
   comuna: v => [v.comuna || "Sin comuna"],
   fotoper: v => dbOr((v.variedades || []).map(n => fotoper(n, v)), "Sin dato"),
   anios: v => dbOr(Object.values(v.evalVar || {}).flatMap(e => (e.anios || []).map(a => a + "° año")), "Sin dato"),
@@ -3663,16 +3664,17 @@ const DBDIM = {
   recest: v => dbOr(dbDest(v, "Reclamo", d => d.estado || "Abierto"), "Sin reclamo"),
   opsub: v => dbOr(dbDest(v, "Oportunidad", d => d.sub || "Otra"), "Sin oportunidad"),
   opest: v => dbOr(dbDest(v, "Oportunidad", d => d.estado || "Detectada"), "Sin oportunidad"),
-  medio: v => [v.caso ? (v.medio || "Sin dato") : "Visita presencial"]
+  medio: v => [v.caso ? (v.medio || "Sin dato") : v.ev ? "Evento o actividad" : "Visita presencial"]
 };
-const DBKEYS = { estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "Sin dato"],
+const DBKEYS = { clase: ["Visita a productor", "Registro sin visita", ...TIPOS_EVENTO], estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "Sin dato"],
   fotoper: ["Día corto", "Día neutro", "Sin dato"], sup: [...DBSUP.map(x => x[2]), "Sin dato"], dest: [...TIPOS_DEST, "Sin destacados"], reccat: [...CATEGORIAS, "Sin reclamo"],
   recest: [...RECLAMO_ESTADOS, "Sin reclamo"], opsub: [...SUBS, "Sin oportunidad"], opest: [...OPORT_ESTADOS, "Sin oportunidad"], medio: ["Visita presencial", ...MEDIOS_CASO, "Sin dato"] };
 const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", ...Object.fromEntries(DBK.map(k => [k, []])), estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });
 S.dash = Object.assign(DB0(), (typeof lsGet === "function" && lsGet("dash")) || {});
 let DB_INIT = !S.dash.anio;
 const dbSave = () => { try { localStorage.setItem("llahuen.dash", JSON.stringify(S.dash)); } catch (e) { } };
-const dbAll = () => [...S.visits, ...(S.casos || [])];
+const dbAll = () => [...S.visits, ...(S.casos || []), ...(S.eventos || [])];
+const dbVis = v => !v.caso && !v.ev; // visita presencial a productor
 function dbYears() { return uniq([...dbAll(), ...(S.eventos || []), ...(S.agenda || [])].map(v => (v.fecha || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y))).sort().reverse(); }
 function dbDateOk(f, skipMes) {
   const D = S.dash; if (!f) return false;
@@ -3689,7 +3691,7 @@ function dbPass(v, skip) {
 }
 const dbSet = skip => dbAll().filter(v => dbPass(v, skip));
 function dbMetric(m, A) {
-  const V = A.filter(v => !v.caso);
+  const V = A.filter(dbVis);
   switch (m) {
     case "visitas": return V.length;
     case "productores": return clientsOf(V).length;
@@ -3703,7 +3705,7 @@ function dbMetric(m, A) {
   return 0;
 }
 function dbGroup(A, dim, m) {
-  if (dim === "variedad" && m === "ha") { const hv = {}; clientsOf(A.filter(v => !v.caso)).forEach(c => { const h = haVars(c); for (const n in h) hv[n] = (hv[n] || 0) + h[n]; }); return Object.entries(hv).map(([k, n]) => [k, Math.round(n * 10) / 10]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); }
+  if (dim === "variedad" && m === "ha") { const hv = {}; clientsOf(A.filter(dbVis)).forEach(c => { const h = haVars(c); for (const n in h) hv[n] = (hv[n] || 0) + h[n]; }); return Object.entries(hv).map(([k, n]) => [k, Math.round(n * 10) / 10]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); }
   const G = new Map(); A.forEach(v => DBDIM[dim](v).forEach(k => { if (!G.has(k)) G.set(k, []); G.get(k).push(v); }));
   return [...G].map(([k, sub]) => [k, dbMetric(m, sub)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "es"));
 }
@@ -3774,7 +3776,7 @@ function dbMap(A, m) {
     const v = byReg.get(n) || 0, sel = dbSel("region", n), op = v ? .25 + .75 * v / mx : .06;
     s += `<path d="${GEO.path(pr, poly)}" fill="var(--leaf)" fill-opacity="${(any && !sel ? op * .4 : op).toFixed(2)}" stroke="var(--surface)" stroke-width=".8" data-dbx="region" data-v="${esc(n)}"><title>${esc(n)}: ${nfmt(v)} ${esc(DBM[m].toLowerCase())}</title></path>`;
   }
-  A.filter(v => !v.caso && v.lat && v.lng && !v.coordAprox).forEach(v => { s += `<circle cx="${pr.px(+v.lng).toFixed(1)}" cy="${pr.py(+v.lat).toFixed(1)}" r="2.6" fill="var(--berry)" stroke="#fff" stroke-width=".7" pointer-events="none"/>`; });
+  A.filter(v => dbVis(v) && v.lat && v.lng && !v.coordAprox).forEach(v => { s += `<circle cx="${pr.px(+v.lng).toFixed(1)}" cy="${pr.py(+v.lat).toFixed(1)}" r="2.6" fill="var(--berry)" stroke="#fff" stroke-width=".7" pointer-events="none"/>`; });
   return `<div class="db-map"><svg width="${Math.round(pr.W)}" height="400" viewBox="0 0 ${Math.round(pr.W)} 400" role="img" aria-label="Mapa de Chile por región">${s}</svg>${dbHbars([...byReg], "region")}</div><p class="muted small">Toca una región para filtrar. Los puntos rojos son las visitas con GPS.</p>`;
 }
 
@@ -3784,7 +3786,7 @@ function renderDash() {
   if (DB_INIT && yrs.length) { const cy = String(new Date().getFullYear()); D.anio = yrs.includes(cy) ? cy : yrs[0]; DB_INIT = false; dbSave(); }
   if (D.anio && !yrs.includes(D.anio) && yrs.length) D.anio = yrs[0];
   const keepScroll = [...el.querySelectorAll(".db-list[data-l]")].map(x => [x.dataset.l, x.scrollTop]), sideOpen = el.querySelector(".db-side");
-  const A = dbSet(), V = A.filter(v => !v.caso), m = D.m, mL = DBM[m], top = +D.top || 10;
+  const A = dbSet(), V = A.filter(dbVis), m = D.m, mL = DBM[m], top = +D.top || 10;
   const wide = window.matchMedia("(min-width: 981px)").matches;
   // ----- slicers (cada lista se cuenta con los demás filtros aplicados)
   const optList = dim => {
@@ -3856,7 +3858,7 @@ function renderDash() {
   const dest = TIPOS_DEST.map(t => [t, A.reduce((s, v) => s + countTipo(v, t), 0)]).filter(x => x[1]);
   const destHtml = dest.length ? `<div class="db-hb">${(() => { const mx = Math.max(...dest.map(x => x[1])); return dest.map(([t, n]) => `<div class="db-hr"><span class="db-hl">${t}</span><span class="db-ht"><i style="width:${n / mx * 100}%;background:${DC[t]}"></i></span><b>${n}</b></div>`).join(""); })()}</div>` : `<div class="db-empty">Sin puntos destacados</div>`;
   const rows = [...A].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")).slice(0, 80);
-  const tbl = rows.length ? `<div class="tbl db-tbl"><table><thead><tr><th>Fecha</th><th>Productor</th><th>Zona · Región</th><th>Tipo</th><th>Resultados por variedad y notas</th><th class="db-vcol">Variedades</th><th>Estado</th><th>Reclamos</th><th>Oportunid.</th><th>Riesgos</th></tr></thead><tbody>${rows.map(v => `<tr><td class="num">${fmtD(v.fecha)}</td><td><button class="lnk" data-act="open" data-id="${v.id}">${esc(v.cliente)}</button>${isEstr(v.cliente) ? ' <span class="chip estr" style="padding:0 7px;font-size:11px">Estratégico</span>' : ""}</td><td>${esc(zonaV(v))} · ${esc(v.region || "—")}</td><td>${esc(DBDIM.tipo(v)[0])}</td><td class="db-res">${dbResHtml(v)}</td><td class="db-vcol">${(v.variedades || []).map(n => `<div>${esc(n)}</div>`).join("") || "—"}</td><td>${v.estado ? `<span class="pill e-${v.estado}">${v.estado}</span>` : "—"}</td><td class="num">${countTipo(v, "Reclamo")}</td><td class="num">${countTipo(v, "Oportunidad")}</td><td class="num">${countTipo(v, "Riesgo")}</td></tr>`).join("")}</tbody></table></div>${A.length > rows.length ? `<p class="muted small">Se muestran los ${rows.length} registros más recientes de ${A.length}. Usa Exportar datos para verlos todos.</p>` : ""}` : `<div class="db-empty">Sin registros con estos filtros</div>`;
+  const tbl = rows.length ? `<div class="tbl db-tbl"><table><thead><tr><th>Fecha</th><th>Productor</th><th>Zona · Región</th><th>Tipo</th><th>Resultados por variedad y notas</th><th class="db-vcol">Variedades</th><th>Estado</th><th>Reclamos</th><th>Oportunid.</th><th>Riesgos</th></tr></thead><tbody>${rows.map(v => `<tr><td class="num">${fmtD(v.fecha)}</td><td><button class="lnk" data-act="open" data-id="${v.id}">${esc(v.ev ? v.nombre || "Evento" : v.cliente)}</button>${isEstr(v.cliente) ? ' <span class="chip estr" style="padding:0 7px;font-size:11px">Estratégico</span>' : ""}</td><td>${esc(zonaV(v))} · ${esc(v.region || "—")}</td><td>${esc(v.ev ? v.tipoEvento || "Evento" : DBDIM.tipo(v)[0])}</td><td class="db-res">${v.ev ? (v.notas ? `<div class="db-nota">${esc(v.notas.length > 240 ? v.notas.slice(0, 239) + "…" : v.notas)}</div>` : '<span class="muted">—</span>') : dbResHtml(v)}</td><td class="db-vcol">${(v.variedades || []).map(n => `<div>${esc(n)}</div>`).join("") || "—"}</td><td>${v.estado ? `<span class="pill e-${v.estado}">${v.estado}</span>` : "—"}</td><td class="num">${countTipo(v, "Reclamo")}</td><td class="num">${countTipo(v, "Oportunidad")}</td><td class="num">${countTipo(v, "Riesgo")}</td></tr>`).join("")}</tbody></table></div>${A.length > rows.length ? `<p class="muted small">Se muestran los ${rows.length} registros más recientes de ${A.length}. Usa Exportar datos para verlos todos.</p>` : ""}` : `<div class="db-empty">Sin registros con estos filtros</div>`;
   const card = (t, body, cls = "") => `<section class="db-card ${cls}"><h3>${t}</h3><div class="db-body">${body}</div></section>`;
   const tLbl = D.tiempo === "semana" ? "semana" : "mes";
   const main = !S.visits.length && !(S.casos || []).length ? `<div class="empty">${ico("chart", "berry")}<p class="muted">El dashboard se llena cuando registres visitas.</p><button class="btn primary" data-act="new">Registrar visita</button></div>` : `${kpis}
@@ -3864,7 +3866,7 @@ function renderDash() {
       ${card(`${mL} por ${tLbl}`, `<div class="db-svg" data-dbc="mes"></div>${D.tiempo === "semana" ? "" : `<p class="muted small">Toca un mes para filtrar.</p>`}`)}
       ${card(`Tendencia de reclamos, riesgos y oportunidades por ${tLbl}`, `<div class="db-svg" data-dbc="trend"></div>`)}
       ${card(`${mL} por zona`, dbDonut(dbGroup(dbSet("zona"), "zona", m), "zona", mL.toLowerCase()))}
-      ${card(`Estado del cultivo <small>(visitas)</small>`, dbDonut(dbGroup(dbSet("estado").filter(v => !v.caso), "estado", "visitas"), "estado", "visitas"))}
+      ${card(`Estado del cultivo <small>(visitas)</small>`, dbDonut(dbGroup(dbSet("estado").filter(dbVis), "estado", "visitas"), "estado", "visitas"))}
       ${card(`${mL} por región · mapa`, dbMap(dbSet("region"), m), "wide")}
       ${card(`Top ${top} variedades por ${mL.toLowerCase()}`, dbHbars(dbGroup(dbSet("variedad"), "variedad", m).slice(0, top), "variedad"))}
       ${card(`${mL} por tipo de visita`, dbHbars(dbGroup(dbSet("tipo"), "tipo", m), "tipo"))}
@@ -3889,7 +3891,7 @@ function dbResHtml(v) {
 function dbPaint() { document.querySelectorAll("#v-dash [data-dbc]").forEach(x => { const sp = S.dbSpecs && S.dbSpecs[x.dataset.dbc]; if (sp) dbCols(x, sp); }); }
 function dbCsv() {
   const head = ["Fecha", "Registro", "Productor", "Estratégico", "Zona", "Región", "Comuna", "Tipo de visita", "Estado del cultivo", "Variedades", "Superficie (ha)", "Reclamos", "Reclamos abiertos", "Oportunidades", "Riesgos", "Puntos destacados", "Resultados por variedad", "Notas de la visita"];
-  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.caso ? "Registro sin visita" : "Visita", v.cliente, isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna, v.caso ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | "), cuadroRows(v).filter(r => r.res || r.estado).map(r => `${r.n}${r.a ? " " + r.a + "°" : ""}: ${r.estado || "s/e"}${r.res ? " - " + r.res : ""}`).join(" | "), v.notas || ""]);
+  const rows = [...dbSet()].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).map(v => [v.fecha, v.ev ? (v.tipoEvento || "Evento") : v.caso ? "Registro sin visita" : "Visita", v.cliente || v.nombre || "", isEstr(v.cliente) ? "Sí" : "", zonaV(v), v.region, v.comuna || v.lugar || "", v.caso || v.ev ? "" : v.tipo, v.estado || "", (v.variedades || []).join(", "), v.superficie || "", countTipo(v, "Reclamo"), openRecCount(v), countTipo(v, "Oportunidad"), countTipo(v, "Riesgo"), (v.destacados || []).map(d => d.tipo + ": " + d.texto).join(" | "), cuadroRows(v).filter(r => r.res || r.estado).map(r => `${r.n}${r.a ? " " + r.a + "°" : ""}: ${r.estado || "s/e"}${r.res ? " - " + r.res : ""}`).join(" | "), v.notas || ""]);
   saveCsv(`dashboard-visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
 document.addEventListener("click", ev => {
