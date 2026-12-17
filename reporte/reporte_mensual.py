@@ -787,7 +787,7 @@ def construir(mes, hoy, autor):
         D.etiqueta(s, x + 0.03, y + 1.08, 2.25, et, GRIS, 10.5)
     ha = ha_sin_duplicar(vis)
     if ha:
-        D.texto(s, 0.6, 5.85, 6.6, 0.4, [[("Superficie visitada: ", VERDE, True), (f"{ha:,.1f} ha".replace(",", "X").replace(".", ",").replace("X", "."), TEXTO, False)]], 12)
+        D.texto(s, 0.6, 5.85, 6.6, 0.4, [[("Hectáreas productivas: ", VERDE, True), (f"{ha:,.1f} ha".replace(",", "X").replace(".", ",").replace("X", "."), TEXTO, False)]], 12)
     foto_ancla = img_plantas or next((D.foto(p["id"]) for p in predios if D.foto(p["id"]) is not None), None)
     if foto_ancla is not None:
         D.imagen(s, foto_diagonal(foto_ancla.convert("RGB"), 5.6, H), W - 5.6, 0, 5.6, H)
@@ -1185,13 +1185,20 @@ def ha_sin_duplicar(vis):
             return 0.0
 
     def ha_visita(u):
-        if num(u.get("superficie")) > 0:
-            return num(u.get("superficie"))
-        t = 0.0
+        """Hectáreas productivas: plantaciones cuyo N° de cosecha no supera su vida útil (2 por defecto).
+        Si la visita no trae hectáreas por plantación, se usa la superficie total del predio."""
+        prod, hay = 0.0, False
         for e in (u.get("evalVar") or {}).values():
             lots = (e or {}).get("lotes") or {}
-            t += sum(num(l.get("ha")) for l in lots.values()) if lots else num((e or {}).get("ha"))
-        return t
+            if not lots and num((e or {}).get("ha")) > 0:
+                lots = {(sorted((e or {}).get("anios") or ["0"]) or ["0"])[0]: {"ha": e.get("ha")}}
+            for k, l in lots.items():
+                h = num(l.get("ha"))
+                if h > 0:
+                    hay = True
+                    if k == "0" or int(k) <= int(num(l.get("vida")) or 2):
+                        prod += h
+        return prod if hay else num(u.get("superficie"))
 
     por_cli = {}
     for v in sorted(vis, key=lambda v: (v.get("fecha", ""), v.get("creado") or 0)):
