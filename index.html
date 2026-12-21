@@ -100,6 +100,22 @@ textarea { min-height: 96px; resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--info); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+/* selector de varias opciones (filtros) */
+.ms { position: relative; }
+.ms > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; justify-content: center; min-height: 42px; padding: 5px 30px 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); position: relative; }
+.ms > summary::-webkit-details-marker { display: none; }
+.ms > summary::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.ms[open] > summary { border-color: var(--leaf); }
+.ms .ms-l { font-size: 11px; color: var(--muted); line-height: 1.1; }
+.ms .ms-v { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms.on > summary { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 8%, var(--surface)); }
+.ms .ms-p { position: absolute; z-index: 1200; left: 0; right: auto; width: max(100%, 230px); max-width: calc(100% + 160px); top: calc(100% + 4px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.16); padding: 6px; max-height: 300px; overflow: auto; }
+.ms .ms-o { display: flex; align-items: center; gap: 8px; padding: 7px 6px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.ms .ms-o:hover { background: color-mix(in srgb, var(--leaf) 8%, transparent); }
+.ms .ms-o input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--leaf); }
+.ms .ms-o .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+.ms .ms-a { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.ms .ms-a button { min-height: 32px; padding: 4px 10px; font-size: 13px; }
 
 /* panels */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -774,7 +790,7 @@ async function copyText(txt) {
 const S = {
   visits: [], cloud: [], local: [], loaded: false, db: null, assets: null, dl: null,
   view: "list", detailId: null, form: null,
-  f: { q: "", zona: "", variedad: "", tipo: "", cliente: "", estr: false, vista: "visitas" }, eventos: [],
+  f: { q: "", zona: [], variedad: [], tipo: [], cliente: "", estr: false, vista: "visitas" }, eventos: [],
   g: { tab: "reclamos", filtro: "abiertos", cliente: "" },
   rep: { tab: "zona", desde: "", hasta: "", dest: "", ct: {}, cu: { m: "visitas", d: "zona", t: "" }, mapReg: "" }, chs: {}
 };
@@ -1056,13 +1072,42 @@ function render() {
 }
 
 /* ===================== lista ===================== */
+/* ===== selector de varias opciones para filtros ===== */
+const asArr = x => Array.isArray(x) ? x : (x ? [x] : []);
+function msHtml(key, label, all, opts, sel) {
+  sel = asArr(sel); const sv = sel.map(v => (opts.find(o => o[0] === v) || [v, v])[1].replace(/ \(\d+\)$/, ""));
+  const txt = !sel.length ? all : sel.length === 1 ? sv[0] : sel.length <= 2 ? sv.join(", ") : `${sel.length} seleccionadas`;
+  return `<details class="ms${sel.length ? " on" : ""}" data-ms="${esc(key)}"${S.msOpen === key ? " open" : ""}><summary><span class="ms-l">${esc(label)}</span><span class="ms-v">${esc(txt)}</span></summary>
+    <div class="ms-p">${opts.length ? opts.map(o => `<label class="ms-o"><input type="checkbox" data-msv value="${esc(o[0])}" ${sel.includes(o[0]) ? "checked" : ""}><span>${esc(String(o[1]).replace(/ \((\d+)\)$/, ""))}</span>${/ \((\d+)\)$/.test(o[1]) ? `<span class="n">${String(o[1]).match(/\((\d+)\)$/)[1]}</span>` : ""}</label>`).join("") : '<p class="muted small" style="margin:6px">Sin opciones</p>'}
+    <div class="ms-a"><button type="button" class="btn ghost" data-msclr>${esc(all)}</button><button type="button" class="btn" data-msok>Listo</button></div></div></details>`;
+}
+const MS_ON = {};
+document.addEventListener("change", ev => {
+  const t = ev.target; if (!t.matches || !t.matches("input[data-msv]")) return; const d = t.closest("details[data-ms]"); if (!d) return;
+  const key = d.dataset.ms, [ns, k] = key.split(":"), vals = [...d.querySelectorAll("input[data-msv]:checked")].map(x => x.value);
+  S.msOpen = key; if (MS_ON[ns]) MS_ON[ns](k, vals);
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-msclr],[data-msok]");
+  if (b) { const d = b.closest("details[data-ms]"); if (!d) return; ev.preventDefault();
+    if (b.hasAttribute("data-msok")) { d.open = false; S.msOpen = null; return; }
+    const key = d.dataset.ms, [ns, k] = key.split(":"); S.msOpen = key; if (MS_ON[ns]) MS_ON[ns](k, []); return; }
+  const inMs = ev.target.closest && ev.target.closest("details.ms");
+  document.querySelectorAll("details.ms[open]").forEach(d => { if (d !== inMs) { d.open = false; if (S.msOpen === d.dataset.ms) S.msOpen = null; } });
+  if (inMs && ev.target.closest("summary")) S.msOpen = inMs.open ? null : inMs.dataset.ms;
+});
+function msFit(d) { const pnl = d && d.querySelector(".ms-p"); if (!pnl || !d.open) return; pnl.style.left = "0px"; pnl.style.right = "auto";
+  const r = pnl.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 8); if (over > 0) pnl.style.left = Math.max(-(d.getBoundingClientRect().left - 8), -over) + "px"; }
+document.addEventListener("toggle", ev => { if (ev.target.matches && ev.target.matches("details.ms")) msFit(ev.target); }, true);
+MS_ON.lista = (k, vals) => { S.f[k] = vals; const y = window.scrollY; renderList(); window.scrollTo(0, y); };
+
 function filteredVisits() {
-  const { q, zona, variedad, tipo, cliente, estr } = S.f;
+  const { q, cliente, estr } = S.f, zona = asArr(S.f.zona), variedad = asArr(S.f.variedad), tipo = asArr(S.f.tipo);
   const nq = norm(q);
   return sortedVisits().filter(v => {
-    if (zona && zonaV(v) !== zona) return false;
-    if (variedad && !v.variedades.includes(variedad)) return false;
-    if (tipo && v.tipo !== tipo) return false;
+    if (zona.length && !zona.includes(zonaV(v))) return false;
+    if (variedad.length && !v.variedades.some(x => variedad.includes(x))) return false;
+    if (tipo.length && !tipo.includes(v.tipo)) return false;
     if (cliente && norm(v.cliente) !== norm(cliente)) return false;
     if (estr && !isEstr(v.cliente)) return false;
     if (nq) {
@@ -1114,9 +1159,9 @@ function renderList() {
   const opt = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(x => `<option ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("");
   const filters = `<div class="filters">
     <input type="search" id="f-q" placeholder="Buscar cliente, comuna, nota…" value="${esc(S.f.q)}" aria-label="Buscar">
-    <select id="f-zona" aria-label="Zona">${opt(ZONAS, S.f.zona, "Todas las zonas")}</select>
-    <select id="f-var" aria-label="Variedad">${opt(allVarieties().filter(x => S.visits.some(v => v.variedades.includes(x))), S.f.variedad, "Todas las variedades")}</select>
-    <select id="f-tipo" aria-label="Tipo de visita">${opt(TIPOS_VISITA, S.f.tipo, "Todos los tipos")}</select>
+    ${msHtml("lista:zona", "Zona", "Todas las zonas", ZONAS.map(z => [z, `${z} (${S.visits.filter(v => zonaV(v) === z).length})`]).filter(o => !o[1].endsWith("(0)") || asArr(S.f.zona).includes(o[0])), S.f.zona)}
+    ${msHtml("lista:variedad", "Variedad", "Todas las variedades", allVarieties().filter(x => S.visits.some(v => v.variedades.includes(x))).sort((a, b) => a.localeCompare(b, "es")).map(x => [x, `${x} (${S.visits.filter(v => v.variedades.includes(x)).length})`]), S.f.variedad)}
+    ${msHtml("lista:tipo", "Tipo de visita", "Todos los tipos", TIPOS_VISITA.map(x => [x, `${x} (${S.visits.filter(v => v.tipo === x).length})`]), S.f.tipo)}
   </div><div class="chips"><button class="chip" data-act="festr" aria-pressed="${S.f.estr}">Solo clientes estratégicos</button>${S.f.cliente ? `<button class="chip" data-act="clearcli">Cliente: ${esc(S.f.cliente)} ✕</button>` : ""}</div>`;
   el.innerHTML = head + strip + filters + `<div class="cards" id="cards">${list.map(card).join("") || `<p class="muted">Ninguna visita coincide con los filtros.</p>`}</div>`;
 }
@@ -3412,7 +3457,7 @@ document.addEventListener("click", async ev => {
   else if (a === "vselall") { S.vsel = repVisits().map(v => v.id); renderReport(); }
   else if (a === "vselnone") { S.vsel = []; renderReport(); }
   else if (a === "pptinf") savePptx();
-  else if (a === "cliente") { S.f = { q: "", zona: "", variedad: "", tipo: "", cliente: t.dataset.v, estr: false }; show("list"); }
+  else if (a === "cliente") { S.f = { q: "", zona: [], variedad: [], tipo: [], cliente: t.dataset.v, estr: false }; show("list"); }
   else if (a === "clearcli") { S.f.cliente = ""; renderList(); }
   else if (a === "festr") { S.f.estr = !S.f.estr; renderList(); }
   else if (a === "csvall") exportAll();
@@ -3989,8 +4034,8 @@ document.addEventListener("input", ev => {
 const LIB_LEAF = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"];
 const CSS_LEAF = ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"];
 const MP_SUP = [["", "Todas las superficies"], ["0-5", "Menos de 5 ha"], ["5-10", "5 a 10 ha"], ["10-20", "10 a 20 ha"], ["20-", "Más de 20 ha"]];
-const MP0 = () => ({ q: "", region: "", variedad: "", sup: "", estado: "", estr: false, rec: false, aprox: true, color: "zona", capa: "Relieve", lim: true, ciu: true });
-S.mp = Object.assign(MP0(), lsGet("mapa") || {});
+const MP0 = () => ({ q: "", region: [], variedad: [], sup: [], estado: [], estr: false, rec: false, aprox: true, color: "zona", capa: "Relieve", lim: true, ciu: true });
+S.mp = Object.assign(MP0(), lsGet("mapa") || {}); ["region", "variedad", "sup", "estado"].forEach(k => { S.mp[k] = asArr(S.mp[k]); });
 const MP = { map: null, layer: null, mk: new Map(), P: [], fitPend: true, reg: null, rlab: null, ciu: null };
 const mpSave = () => lsSet("mapa", S.mp);
 function mpCss() {
@@ -4037,8 +4082,8 @@ const mpSupOk = (p, r) => { if (!r) return true; const [a, b] = r.split("-"), s 
 function mpFilter(P, skip) {
   const F = S.mp, q = norm(F.q);
   return P.filter(p => (!q || norm([p.nombre, p.comuna, p.predio, p.region, ...p.vars.map(x => x.n)].join(" ")).includes(q))
-    && (skip === "region" || !F.region || p.region === F.region) && (skip === "variedad" || !F.variedad || p.vars.some(x => x.n === F.variedad))
-    && (skip === "sup" || mpSupOk(p, F.sup)) && (!F.estado || p.estado === F.estado) && (!F.estr || p.estr) && (!F.rec || p.rec > 0));
+    && (skip === "region" || !F.region.length || F.region.includes(p.region)) && (skip === "variedad" || !F.variedad.length || p.vars.some(x => F.variedad.includes(x.n)))
+    && (skip === "sup" || !F.sup.length || F.sup.some(r => mpSupOk(p, r))) && (skip === "estado" || !F.estado.length || F.estado.includes(p.estado)) && (!F.estr || p.estr) && (!F.rec || p.rec > 0));
 }
 const mpCol = p => S.mp.color === "estado" ? (ESTCOL[p.estado] || "#8A948C") : (ZCOL[p.zona] || "#8A948C");
 const mpRad = p => Math.max(7, Math.min(20, 6 + Math.sqrt(p.sup || 0) * 1.5));
@@ -4069,14 +4114,14 @@ function mpSkeleton() {
       <h3 class="mp-t">Resumen</h3>
       <div class="mp-sum" id="mp-sum"></div>
       <div class="mp-f3">
-        <div class="field"><label for="mp-region">Región</label><select id="mp-region"></select></div>
-        <div class="field"><label for="mp-variedad">Variedad</label><select id="mp-variedad"></select></div>
-        <div class="field"><label for="mp-sup">Superficie</label><select id="mp-sup"></select></div>
+        <div class="field" id="mpw-region"></div>
+        <div class="field" id="mpw-variedad"></div>
+        <div class="field" id="mpw-sup"></div>
       </div>
       <div class="field"><label for="mp-q">Buscar</label><input type="search" id="mp-q" value="${esc(F.q)}" placeholder="Productor, comuna o variedad" autocomplete="off"></div>
-      <details class="mp-more"${F.estado || F.estr || F.rec ? " open" : ""}><summary>Más filtros y opciones</summary>
+      <details class="mp-more"${asArr(F.estado).length || F.estr || F.rec ? " open" : ""}><summary>Más filtros y opciones</summary>
         <div class="mp-f2">
-          <div class="field"><label for="mp-estado">Estado del cultivo</label><select id="mp-estado"></select></div>
+          <div class="field" id="mpw-estado"></div>
           <div class="field"><label for="mp-color">Color de los puntos</label><select id="mp-color"><option value="zona">Por zona</option><option value="estado">Por estado del cultivo</option></select></div>
         </div>
         <label class="chk"><input type="checkbox" id="mp-estr" ${F.estr ? "checked" : ""}> Solo clientes estratégicos</label>
@@ -4089,7 +4134,8 @@ function mpSkeleton() {
   </div>`;
 }
 function mpOptions(P) {
-  const F = S.mp, set = (id, opts, all, cur) => { const s = $(id); if (!s) return; s.innerHTML = `<option value="">${all}</option>` + opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(""); s.value = opts.some(o => o[0] === cur) ? cur : ""; };
+  const LBL = { region: "Región", variedad: "Variedad", sup: "Superficie", estado: "Estado del cultivo" };
+  const F = S.mp, set = (id, opts, all, cur) => { const k = id.replace("#mp-", ""), w = $("#mpw-" + k); if (!w) return; w.innerHTML = msHtml("mapa:" + k, LBL[k], all, opts, cur); };
   const cnt = (base, f) => x => [x, `${x || "Sin evaluar"} (${base.filter(p => f(p, x)).length})`];
   const PR = mpFilter(P, "region"), PV = mpFilter(P, "variedad"), PS = mpFilter(P, "sup");
   const rs = uniq(P.map(p => p.region).filter(Boolean)).sort((a, b) => REGIONES.findIndex(r => r.n === a) - REGIONES.findIndex(r => r.n === b));
@@ -4097,7 +4143,7 @@ function mpOptions(P) {
   set("#mp-region", rs.map(cnt(PR, (p, x) => p.region === x)), "Todas las regiones", F.region);
   set("#mp-variedad", vs.map(cnt(PV, (p, x) => p.vars.some(y => y.n === x))), "Todas las variedades", F.variedad);
   set("#mp-sup", MP_SUP.slice(1).map(o => [o[0], `${o[1]} (${PS.filter(p => mpSupOk(p, o[0])).length})`]), "Todas las superficies", F.sup);
-  set("#mp-estado", ESTADOS.filter(e => P.some(p => p.estado === e)).map(cnt(mpFilter(P), (p, x) => p.estado === x)), "Todos los estados", F.estado);
+  set("#mp-estado", ESTADOS.filter(e => P.some(p => p.estado === e)).map(cnt(mpFilter(P, "estado"), (p, x) => p.estado === x)), "Todos los estados", F.estado);
   $("#mp-color").value = F.color;
 }
 function mpTables(V) {
@@ -4107,8 +4153,8 @@ function mpTables(V) {
   const byVar = vn.map(n => { const L = V.filter(p => p.vars.some(x => x.n === n)); return [n, L.length, L.reduce((s, p) => s + ((p.vars.find(x => x.n === n) || {}).ha || 0), 0)]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
   const bar = (v, max) => `<span class="mp-bar"><i style="width:${max ? Math.max(3, v / max * 100) : 0}%"></i></span>`;
   const mR = Math.max(0, ...byReg.map(x => x[2])), mV = Math.max(0, ...byVar.map(x => x[2]));
-  const tReg = `<div class="mp-box"><h4>Por región</h4><table class="mp-tb"><thead><tr><th>Región</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byReg.map(r => `<tr class="${F.region === r[0] ? "on" : ""}" data-mpx="freg" data-v="${esc(r[0])}"><td>${esc(r[0])}${bar(r[2], mR)}</td><td class="num">${r[1]}</td><td class="num">${nfmt(r[2])}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${V.length}</td><td class="num">${nfmt(tot)}</td></tr></tfoot></table></div>`;
-  const tVar = `<div class="mp-box"><h4>Por variedad</h4>${byVar.length ? `<table class="mp-tb"><thead><tr><th>Variedad</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byVar.map(r => `<tr class="${F.variedad === r[0] ? "on" : ""}" data-mpx="fvar" data-v="${esc(r[0])}"><td>${esc(r[0])}${ftTag(r[0], {})}${bar(r[2], mV)}</td><td class="num">${r[1]}</td><td class="num">${r[2] ? nfmt(r[2]) : "—"}</td></tr>`).join("")}</tbody></table><p class="muted small" style="margin:4px 0 0">Las hectáreas por variedad son las que se registraron en la última evaluación de cada productor.</p>` : `<p class="muted small">Sin variedades registradas.</p>`}</div>`;
+  const tReg = `<div class="mp-box"><h4>Por región</h4><table class="mp-tb"><thead><tr><th>Región</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byReg.map(r => `<tr class="${asArr(F.region).includes(r[0]) ? "on" : ""}" data-mpx="freg" data-v="${esc(r[0])}"><td>${esc(r[0])}${bar(r[2], mR)}</td><td class="num">${r[1]}</td><td class="num">${nfmt(r[2])}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="num">${V.length}</td><td class="num">${nfmt(tot)}</td></tr></tfoot></table></div>`;
+  const tVar = `<div class="mp-box"><h4>Por variedad</h4>${byVar.length ? `<table class="mp-tb"><thead><tr><th>Variedad</th><th class="num">Prod.</th><th class="num">ha</th></tr></thead><tbody>${byVar.map(r => `<tr class="${asArr(F.variedad).includes(r[0]) ? "on" : ""}" data-mpx="fvar" data-v="${esc(r[0])}"><td>${esc(r[0])}${ftTag(r[0], {})}${bar(r[2], mV)}</td><td class="num">${r[1]}</td><td class="num">${r[2] ? nfmt(r[2]) : "—"}</td></tr>`).join("")}</tbody></table><p class="muted small" style="margin:4px 0 0">Las hectáreas por variedad son las que se registraron en la última evaluación de cada productor.</p>` : `<p class="muted small">Sin variedades registradas.</p>`}</div>`;
   const tPro = `<div class="mp-box"><h4>Productores (${V.length})</h4>${V.length ? `<table class="mp-tb mp-pro"><thead><tr><th>Productor</th><th>Variedades</th><th class="num">ha</th></tr></thead><tbody>${V.map(p => `<tr data-mpx="go" data-k="${esc(p.k)}" class="${p.aprox ? "ap" : ""}"><td><i class="mp-dot" style="background:${mpCol(p)}"></i><b>${esc(p.nombre)}</b><small>${esc(p.comuna || p.region || "")}${p.aprox ? " · sin coordenada" : ""}</small></td><td><small>${esc(p.vars.map(x => x.n).join(", ") || "—")}</small></td><td class="num">${p.sup ? nfmt(p.sup) : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="muted small">Ningún productor coincide con los filtros.</p>`}</div>`;
   return tReg + tVar + tPro;
 }
@@ -4201,6 +4247,7 @@ async function renderMapa() {
   if (S.view !== "mapa") return;
   mpPaint(MP.fitPend); MP.fitPend = false;
 }
+MS_ON.mapa = (k, vals) => { S.mp[k] = vals; mpSave(); mpRefresh(true); };
 function mpRefresh(refit) { if (!MP.P.length) MP.P = mpProductores(); mpOptions(MP.P); mpSide(mpFilter(MP.P)); mpPaint(refit); }
 function mpCsv() {
   const V = mpFilter(mpProductores());
@@ -4223,7 +4270,7 @@ document.addEventListener("click", ev => {
   if (k === "csv") mpCsv();
   else if (k === "clear") { const keep = { color: S.mp.color, capa: S.mp.capa, aprox: S.mp.aprox, lim: S.mp.lim, ciu: S.mp.ciu }; S.mp = Object.assign(MP0(), keep); mpSave(); const q = $("#mp-q"); if (q) q.value = ""; ["estr", "rec"].forEach(x => { const c = $("#mp-" + x); if (c) c.checked = false; }); mpRefresh(true); }
   else if (k === "fit") { if (MP.map && MP.layer) { const b = MP.layer.getBounds(); if (b.isValid()) MP.map.fitBounds(b, { padding: [30, 30], maxZoom: 11 }); } }
-  else if (k === "freg" || k === "fvar") { const f = k === "freg" ? "region" : "variedad", v = t.dataset.v === "Sin región" ? "" : t.dataset.v; S.mp[f] = S.mp[f] === v ? "" : v; mpSave(); mpRefresh(true); }
+  else if (k === "freg" || k === "fvar") { const f = k === "freg" ? "region" : "variedad", v = t.dataset.v === "Sin región" ? "" : t.dataset.v; { const L = asArr(S.mp[f]).slice(), i = L.indexOf(v); if (!v) L.length = 0; else if (i >= 0) L.splice(i, 1); else L.push(v); S.mp[f] = L; } mpSave(); mpRefresh(true); }
   else if (k === "go") {
     const m = MP.mk.get(t.dataset.k), p = MP.P.find(x => x.k === t.dataset.k);
     if (!m) { toast(p && p.aprox ? "Este productor no tiene la coordenada del predio. Activa «Mostrar los que no tienen coordenada» o registra el GPS en la próxima visita." : "Este productor no está en el mapa con los filtros actuales."); return; }
