@@ -705,6 +705,11 @@ const ftTag = (x, v) => { const f = fotoper(x, v); return f ? ` <span class="ft"
 const vchip = (x, v) => `<span class="chip">${esc(x)}${ftTag(x, v)}</span>`;
 const RECLAMO_ESTADOS = ["Abierto", "En gestión", "Resuelto"];
 const CATEGORIAS = ["Calidad de plantas", "Mortalidad / prendimiento", "Sanidad / enfermedades", "Desempeño de la variedad", "Entrega y logística", "Otro"];
+const DESTINOS = ["Fresco", "Agroindustria"], AGROEMP_BASE = ["Vitafoods", "Nutrisco", "Frutícola Olmué", "Apfrut"];
+const REND_U = ["t/ha", "kg/planta", "g/planta"];
+const rendTxt = l => l && Number(l.rend) > 0 ? `Rend. aprox. ${nfmt(Number(l.rend))} ${l.rendU || "t/ha"}` : "";
+const agroEmps = () => uniq([...AGROEMP_BASE, ...S.visits.flatMap(v => v.agroEmp || [])]);
+const destinoTxt = v => (v.destino || []).map(d => d === "Agroindustria" && (v.agroEmp || []).length ? `Agroindustria (${v.agroEmp.join(", ")})` : d).join(" + ");
 const SUBS = ["Nueva variedad", "Ampliación de superficie", "Otros productos", "Otra"];
 const OPORT_ESTADOS = ["Detectada", "Derivada a Ventas", "En gestión comercial", "Cerrada"];
 const ADOPCION = ["Protocolo entregado", "En evaluación", "Adoptada", "Descartada"];
@@ -748,7 +753,7 @@ const lotLabel = k => k === "0" ? "Año no indicado" : k + "° año";
 function cuadroRows(v) {
   const out = [];
   for (const n of v.variedades || []) { const e = (v.evalVar || {})[n]; if (!e) continue; const L = lotesOf(e);
-    Object.keys(L).sort().forEach(k => { const l = L[k]; out.push({ n, a: k === "0" ? "" : k, estado: l.estado || "", fito: l.fito || "", fd: l.fitoD || "", res: l.resultado || "", fp: l.fplant || "", c: l.cosecha || "", ha: l.ha || "" }); }); }
+    Object.keys(L).sort().forEach(k => { const l = L[k]; out.push({ n, a: k === "0" ? "" : k, estado: l.estado || "", fito: l.fito || "", fd: l.fitoD || "", res: [l.resultado, rendTxt(l)].filter(Boolean).join(" · "), fp: l.fplant || "", c: l.cosecha || "", ha: l.ha || "" }); }); }
   return out;
 }
 const fitoCell = r => r.fito ? esc(r.fito) + (r.fd ? ": " + esc(r.fd) : "") : (r.fd ? esc(r.fd) : "—");
@@ -1163,7 +1168,7 @@ function renderDetail() {
   const coords = v.lat != null ? `<span class="mono">${Number(v.lat).toFixed(5)}, ${Number(v.lng).toFixed(5)}</span>${v.coordAprox ? ' <span class="muted small">(referencia de la región)</span>' : ""}${!v.coordAprox && v.prec ? ` <span class="muted small">±${v.prec} m · ${FUENTES[v.coordFuente] || "GPS"}</span>` : ""}<br>${v.coordAprox ? `<a href="${mapsLink(v)}" target="_blank" rel="noopener">Abrir en mapa</a>` : navLinks(v)}` : "Sin coordenadas";
   const kv = [
     ["Fecha", fmtD(v.fecha)], ["Tipo de visita", v.tipo || "—"], ["Zona", zonaV(v)], ["Región", v.region || "—"], ["Comuna", v.comuna || "—"],
-    ["Predio", v.predio || "—"], ["Contacto", v.contacto || "—"], ["Superficie", v.superficie ? nfmt(v.superficie) + " ha" : "—"],
+    ["Predio", v.predio || "—"], ["Contacto", v.contacto || "—"], ["Superficie", v.superficie ? nfmt(v.superficie) + " ha" : "—"], ["Destino de la fruta", destinoTxt(v) || "—"],
     ["Etapa", v.etapa || "—"], ["Próxima visita", fmtD(v.proxima)]
   ].map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("");
   const evs = v.variedades.filter(n => v.evalVar[n]).map(n => { const e = v.evalVar[n], L = lotesOf(e);
@@ -1221,12 +1226,19 @@ const newDest = tipo => {
 function blankForm(base) {
   return Object.assign({
     id: null, fecha: todayISO(), tipo: "Seguimiento", cliente: "", predio: "", contacto: "", region: "", comuna: "", lat: null, lng: null, coordAprox: false, prec: null, coordFuente: "",
-    superficie: "", plantacion: "", etapa: "", etapas: [], estado: "", fito: "", fitoDetalle: "", manejo: "", variedades: [], evalVar: {}, estrategico: false,
+    superficie: "", plantacion: "", destino: [], agroEmp: [], etapa: "", etapas: [], estado: "", fito: "", fitoDetalle: "", manejo: "", variedades: [], evalVar: {}, estrategico: false,
     notas: "", recomendaciones: "", proxima: "", destacados: [], fotos: [], nuevas: [], ejemplo: false
   }, base || {});
 }
+function renderDestino() {
+  const el = $("#destino"); if (!el || !S.form) return; const F = S.form; F.destino = F.destino || []; F.agroEmp = F.agroEmp || [];
+  const agro = F.destino.includes("Agroindustria"), L = uniq([...agroEmps(), ...F.agroEmp]);
+  el.innerHTML = `<div class="chips">${DESTINOS.map(d => `<button type="button" class="chip" data-act="destino" data-v="${d}" aria-pressed="${F.destino.includes(d)}">${d}</button>`).join("")}</div>
+    ${agro ? `<div style="margin-top:8px"><span class="muted small">¿A qué empresa entrega? (puedes marcar varias)</span><div class="chips" style="margin-top:4px">${L.map(n => `<button type="button" class="chip" data-act="agroemp" data-v="${esc(n)}" aria-pressed="${F.agroEmp.includes(n)}">${esc(n)}</button>`).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="f-newemp" placeholder="Otra empresa" aria-label="Agregar otra empresa agroindustrial"><button type="button" class="btn" data-act="addemp">Agregar</button></div></div>` : ""}`;
+}
 function renderEtapas() { const el = $("#etapachips"); if (!el) return; const L = S.form.etapas || (S.form.etapas = []); el.innerHTML = ETAPAS.map(t => `<button type="button" class="chip" data-act="togetapa" data-e="${esc(t)}" aria-pressed="${L.includes(t)}">${esc(t)}</button>`).join(""); }
-function openForm(base) { if (!canEdit()) { toast("Tu cuenta es de solo lectura: no puedes registrar ni editar visitas."); return; } S.form = blankForm(base); show("form"); renderForm(); renderEtapas(); }
+function openForm(base) { if (!canEdit()) { toast("Tu cuenta es de solo lectura: no puedes registrar ni editar visitas."); return; } S.form = blankForm(base); show("form"); renderForm(); renderEtapas(); renderDestino(); }
 function formKindHtml(F) {
   const cur = F.ev ? (F.tipoEvento || "Otro") : "Visita a productor";
   const L = F.id ? (F.ev ? TIPOS_EVENTO : null) : TIPOS_ACT; if (!L) return "";
@@ -1350,6 +1362,7 @@ function renderForm() {
         <div class="field"><label for="f-sup">Superficie (ha)</label><div class="decrow"><input type="text" id="f-sup" data-dec="1" pattern="[0-9]*[.,]?[0-9]*" inputmode="decimal" autocomplete="off" value="${esc(F.superficie)}"><button type="button" class="btn dotbtn" data-dot="1" tabindex="-1" aria-label="Insertar punto decimal">.</button></div></div>
       </div>
       <div class="field"><label>Etapa del cultivo <span class="muted small">(puedes marcar varias)</span></label><div class="chips" id="etapachips"></div></div>
+      <div class="field"><span class="lbl">Destino de la fruta <span class="muted small">(puedes marcar ambos)</span></span><div id="destino"></div></div>
     </div>
 
     <div class="panel">${h3i("Evaluación en terreno", "leaf")}
@@ -1372,7 +1385,7 @@ function renderForm() {
     <div class="panel">${h3i("Fotografías", "camera")}<div class="photo-grid" id="photogrid"></div><span class="muted small" id="photohint"></span></div>
 
     <div class="formbar"><button class="btn primary" data-act="save" id="savebtn">Guardar visita</button></div>`;
-  renderEtapas(); renderVarChips(); renderEvalVars(); renderDest(); renderPhotos(); updateCoordHint(); applyClientDir(F.cliente);
+  renderEtapas(); renderDestino(); renderVarChips(); renderEvalVars(); renderDest(); renderPhotos(); updateCoordHint(); applyClientDir(F.cliente);
 }
 function renderVarChips() {
   $("#varchips").innerHTML = uniq([...allVarieties(), ...S.form.variedades]).map(x => `<button type="button" class="chip" data-act="togvar" data-v="${esc(x)}" aria-pressed="${S.form.variedades.includes(x)}">${esc(x)}${ftTag(x, S.form)}</button>`).join("");
@@ -1398,6 +1411,7 @@ function renderEvalVars() {
           <div class="field"><label>Fecha de cosecha</label><input type="date" data-ev="${i}" data-k="${P}cosecha" value="${esc(l.cosecha || "")}" aria-label="Fecha de cosecha de ${esc(n)} ${lotLabel(k)}"></div>
         </div>
         ${k !== "0" ? `<div class="field"><label>Vida útil de esta plantación</label><select data-ev="${i}" data-k="${P}vida" aria-label="Vida útil de ${esc(n)} ${lotLabel(k)}">${[1, 2, 3, 4].map(x => `<option value="${x}" ${(+(l.vida || VIDA_UTIL)) === x ? "selected" : ""}>${x} año${x > 1 ? "s" : ""}${x === VIDA_UTIL ? " (normal)" : ""}</option>`).join("")}</select>${+k > (+(l.vida || VIDA_UTIL)) ? `<span class="muted small" style="color:var(--berry)">Superó su vida útil: sus hectáreas no se cuentan como productivas.</span>` : ""}</div>` : ""}
+        <div class="field"><label>Rendimiento aproximado</label><div style="display:flex;gap:8px"><input type="text" inputmode="decimal" autocomplete="off" data-dec="1" pattern="[0-9]*[.,]?[0-9]*" data-ev="${i}" data-k="${P}rend" value="${esc(l.rend || "")}" placeholder="Ej: 45 o 0,8" aria-label="Rendimiento aproximado de ${esc(n)} ${lotLabel(k)}" style="flex:1"><select data-ev="${i}" data-k="${P}rendU" aria-label="Unidad del rendimiento" style="width:auto">${REND_U.map(u => `<option ${u === (l.rendU || "t/ha") ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
         <div class="field"><label>Superficie (ha, opcional)</label><div class="decrow"><input type="text" pattern="[0-9]*[.,]?[0-9]*" inputmode="decimal" autocomplete="off" data-dec="1" data-ev="${i}" data-k="${P}ha" value="${esc(l.ha || "")}" aria-label="Hectáreas de ${esc(n)} ${lotLabel(k)}"><button type="button" class="btn dotbtn" data-dot="1" tabindex="-1" aria-label="Insertar punto decimal">.</button></div></div>
       </div>`; }).join("");
     return `<div class="evcard"><b>${esc(n)} ${ft0 ? `<span class="zone-tag">${ft0}</span>` : ""}</b>
@@ -1413,8 +1427,8 @@ function renderEvalVars() {
 function renderDest() {
   const F = S.form;
   const sel = (i, k, arr, cur, label) => `<select data-i="${i}" data-k="${k}" aria-label="${label}">${arr.map(t => `<option ${t === cur ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-  const vsel = (i, k, cur, label, first) => { const d = F.destacados[i], on = dvars(d), L = uniq([...F.variedades, ...on]);
-    return `<div class="vchips" role="group" aria-label="${label}"><span class="muted small">Variedades (elige una o más):</span><div class="chips">${L.length ? L.map(n => `<button type="button" class="chip" data-dv="${i}" data-v="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}</button>`).join("") : '<span class="muted small">Marca primero las variedades del predio.</span>'}</div></div>`; };
+  const vsel = (i, k, cur, label, first) => { const d = F.destacados[i], on = dvars(d), todas = d.tipo === "Oportunidad" && d.sub === "Nueva variedad", L = uniq([...(todas ? [] : F.variedades), ...on, ...(todas ? allVarieties() : [])]);
+    return `<div class="vchips" role="group" aria-label="${label}"><span class="muted small">${todas ? "Variedad nueva a proponer (cualquiera, no solo las plantadas):" : "Variedades (elige una o más):"}</span><div class="chips">${L.length ? L.map(n => `<button type="button" class="chip" data-dv="${i}" data-v="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}${todas && F.variedades.includes(n) ? " (plantada)" : ""}</button>`).join("") : '<span class="muted small">Marca primero las variedades del predio.</span>'}</div>${todas ? `<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="dvnew-${i}" placeholder="Otra variedad" aria-label="Agregar otra variedad a la oportunidad"><button type="button" class="btn" data-act="dvadd" data-i="${i}">Agregar</button></div>` : ""}</div>`; };
   $("#destlist").innerHTML = F.destacados.map((d, i) => {
     let extra = `<div class="dextra">${vsel(i, "variedad", d.variedad || "", "Variedad del punto", "Variedad: general / sin indicar")}</div>`;
     if (d.tipo === "Reclamo") extra = `<div class="dextra">${vsel(i, "variedad", d.variedad || "", "Variedad del reclamo", "Variedad del reclamo: sin indicar")}${sel(i, "categoria", CATEGORIAS, d.categoria, "Categoría del reclamo")}${sel(i, "estado", RECLAMO_ESTADOS, d.estado, "Estado del reclamo")}
@@ -1654,6 +1668,7 @@ async function saveForm() {
       const an = (e.anios || []).slice().sort(), keys = an.length ? an : ["0"], lotes = {};
       for (const k of keys) { const l = (e.lotes || {})[k]; if (!l) continue;
         const c = { estado: l.estado || "", fito: l.fito || "", fitoD: (l.fitoD || "").trim(), resultado: (l.resultado || "").trim(), ha: Number(l.ha) > 0 ? Number(l.ha) : "", fplant: l.fplant || "", cosecha: l.cosecha || "" };
+        const rv = Number(String(l.rend || "").replace(",", ".")); if (rv > 0) { c.rend = rv; c.rendU = l.rendU || "t/ha"; }
         if (Object.values(c).some(x => x !== "")) { if (+l.vida && +l.vida !== VIDA_UTIL) c.vida = +l.vida; lotes[k] = c; } }
       const ks = Object.keys(lotes).sort(); if (!ks.length && !e.nueva && !e.fotoper && !an.length) continue;
       const sc = ks.map(k => ESCORE[lotes[k].estado]).filter(Boolean), peor = sc.length ? Object.keys(ESCORE).find(x => ESCORE[x] === Math.min(...sc)) : "";
@@ -1668,6 +1683,7 @@ async function saveForm() {
     const doc = {
       fecha: F.fecha, tipo: F.tipo, cliente: F.cliente, estrategico: !!F.estrategico, predio: F.predio, contacto: F.contacto, region: F.region, comuna: F.comuna,
       lat: F.lat, lng: F.lng, coordAprox: !!F.coordAprox, prec: F.coordAprox ? null : (F.prec || null), coordFuente: F.coordAprox ? "" : (F.coordFuente || ""), superficie: F.superficie === "" ? null : Number(F.superficie), plantacion: F.plantacion,
+      destino: [...(F.destino || [])], agroEmp: (F.destino || []).includes("Agroindustria") ? [...(F.agroEmp || [])] : [],
       etapa: (F.etapas || []).join(" + "), etapas: [...(F.etapas || [])], estado: F.estado, fito: fitoV, fitoDetalle: fitoD, manejo: F.manejo, variedades: F.variedades, evalVar,
       notas: F.notas, recomendaciones: F.recomendaciones, proxima: F.proxima, destacados: dest,
       fotos: [...F.fotos], zona: zonaV(F), ejemplo: !!F.ejemplo, creado: F.creado || Date.now(), actualizado: Date.now()
@@ -2271,10 +2287,10 @@ function repInforme(vs) {
 
 /* ===================== exportación ===================== */
 function exportAll() {
-  const head = ["Fecha", "Cliente", "Estratégico", "Predio", "Contacto", "Zona", "Región", "Comuna", "Latitud", "Longitud", "Coordenada", "Tipo de visita", "Etapa", "Estado del cultivo", "Estado fitosanitario", "Detalle fitosanitario", "Manejo agronómico", "Variedades", "Evaluación por variedad", "Superficie (ha)", "Fechas de plantación y cosecha por variedad", "Puntos destacados", "Notas", "Recomendaciones", "Próxima visita", "N° fotos"];
+  const head = ["Fecha", "Cliente", "Estratégico", "Predio", "Contacto", "Zona", "Región", "Comuna", "Latitud", "Longitud", "Coordenada", "Tipo de visita", "Etapa", "Estado del cultivo", "Estado fitosanitario", "Detalle fitosanitario", "Manejo agronómico", "Variedades", "Evaluación por variedad", "Superficie (ha)", "Destino de la fruta", "Fechas de plantación y cosecha por variedad", "Puntos destacados", "Notas", "Recomendaciones", "Próxima visita", "N° fotos"];
   const rows = sortedVisits().map(v => [v.fecha, v.cliente, isEstr(v.cliente) ? "Sí" : "", v.predio, v.contacto, zonaV(v), v.region, v.comuna, v.lat, v.lng, v.coordAprox ? "aprox. región" : "medida", v.tipo, v.etapa, v.estado, v.fito, v.fitoDetalle, v.manejo, v.variedades.map(n => n + (fotoper(n, v) ? " (" + fotoper(n, v) + ")" : "") + (aniosVar(v, n) ? " [" + aniosVar(v, n) + " año]" : "")).join(", "),
     Object.entries(v.evalVar).map(([n, e]) => `${n}: ${e.estado || "s/e"}${(e.anios || []).length ? " [" + anioTxt(e.anios) + " año]" : ""}${e.resultado ? " - " + e.resultado : ""}${e.nueva ? " [nueva, " + e.adopcion + (e.protocolo ? ", protocolo entregado" : "") + "]" : ""}`).join(" | "),
-    v.superficie, Object.entries(v.evalVar).map(([n, e]) => { const L = lotesOf(e), f = Object.keys(L).sort().map(k => [L[k].fplant ? "plantación " + fmtD(L[k].fplant) : "", L[k].cosecha ? "cosecha " + fmtD(L[k].cosecha) : ""].filter(Boolean).join(", ")).filter(Boolean); return f.length ? n + ": " + f.join("; ") : ""; }).filter(Boolean).join(" | "), v.destacados.map(d => d.tipo + ": " + d.texto).join(" | "), v.notas, v.recomendaciones, v.proxima, v.fotos.length]);
+    v.superficie, destinoTxt(v), Object.entries(v.evalVar).map(([n, e]) => { const L = lotesOf(e), f = Object.keys(L).sort().map(k => [L[k].fplant ? "plantación " + fmtD(L[k].fplant) : "", L[k].cosecha ? "cosecha " + fmtD(L[k].cosecha) : ""].filter(Boolean).join(", ")).filter(Boolean); return f.length ? n + ": " + f.join("; ") : ""; }).filter(Boolean).join(" | "), v.destacados.map(d => d.tipo + ": " + d.texto).join(" | "), v.notas, v.recomendaciones, v.proxima, v.fotos.length]);
   saveCsv(`visitas-llahuen-${todayISO()}.csv`, [head, ...rows]);
 }
 function exportReclamos() {
@@ -2770,7 +2786,7 @@ async function saveVisitsPdf(ids) {
       kv("Cliente", v.cliente + (isEstr(v.cliente) ? " (estratégico)" : "")); kv("Predio", v.predio); kv("Contacto", v.contacto);
       kv("Zona / región", [zonaV(v), v.region].filter(Boolean).join(" / ")); kv("Comuna", v.comuna);
       if (v.lat != null) kv("Ubicación", `${Number(v.lat).toFixed(5)}, ${Number(v.lng).toFixed(5)}${v.coordAprox ? " (referencia de la región)" : v.prec ? ` (precisión +/- ${v.prec} m)` : ""}`);
-      kv("Superficie", v.superficie ? nfmt(v.superficie) + " ha" : ""); 
+      kv("Superficie", v.superficie ? nfmt(v.superficie) + " ha" : ""); kv("Destino de la fruta", destinoTxt(v)); 
       kv("Etapa del cultivo", (v.etapas && v.etapas.length ? v.etapas.join(" + ") : v.etapa)); kv("Estado general", v.estado); kv("Próxima visita", v.proxima ? fmtD(v.proxima) : "");
       const vars = v.variedades || [];
       if (vars.length) {
@@ -3336,6 +3352,10 @@ document.addEventListener("click", async ev => {
   else if (a === "goop") { S.g.tab = "oportunidades"; show("gest"); }
   else if (a === "new") { if (S.view === "form") return; openForm(); }
   else if (a === "newev") openForm({ ev: true, tipoEvento: "Día de campo" });
+  else if (a === "destino" && S.form) { const L = S.form.destino || (S.form.destino = []), v = t.dataset.v, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); renderDestino(); saveDraft(); }
+  else if (a === "agroemp" && S.form) { const L = S.form.agroEmp || (S.form.agroEmp = []), v = t.dataset.v, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); renderDestino(); saveDraft(); }
+  else if (a === "addemp" && S.form) { const inp = $("#f-newemp"), v = (inp.value || "").trim().replace(/\s+/g, " "); if (!v) { inp.focus(); return; } const ex = agroEmps().find(x => norm(x) === norm(v)) || v; const L = S.form.agroEmp || (S.form.agroEmp = []); if (!L.includes(ex)) L.push(ex); renderDestino(); saveDraft(); }
+  else if (a === "dvadd" && S.form) { const i = +t.dataset.i, inp = $("#dvnew-" + i), v = (inp.value || "").trim(); const d = S.form.destacados[i]; if (!v || !d) return; const ex = allVarieties().find(x => norm(x) === norm(v)) || v; const cur = dvars(d).slice(); if (!cur.includes(ex)) cur.push(ex); d.variedades = cur; d.variedad = cur.join(", "); renderDest(); saveDraft(); }
   else if (a === "lvista") { S.f.vista = t.dataset.v; show("list"); }
   else if (a === "fkind") {
     const F = S.form; if (!F) return; try { collectForm(); } catch (e) { }
@@ -3448,7 +3468,7 @@ document.addEventListener("change", ev => {
   if (t.dataset.i !== undefined && t.dataset.k && S.form) {
     setDest(t);
     if (t.dataset.k === "tipo") { const d = S.form.destacados[+t.dataset.i], texto = d.texto, variedad = d.variedad || "", variedades = dvars(d); S.form.destacados[+t.dataset.i] = { ...newDest(d.tipo), texto, variedad, variedades }; renderDest(); }
-    else if (t.dataset.k === "repo") renderDest();
+    else if (t.dataset.k === "repo" || t.dataset.k === "sub") renderDest();
     return;
   }
   if (t.id === "f-zona") { S.f.zona = t.value; renderList(); }
@@ -3470,6 +3490,7 @@ document.addEventListener("change", ev => {
     if (prev && !S.form.id) {
       const set = (id, val) => { const e = $(id); if (e && !e.value && val) e.value = val; };
       set("#f-predio", prev.predio); set("#f-contacto", prev.contacto); set("#f-comuna", prev.comuna); set("#f-sup", prev.superficie);
+      if (!(S.form.destino || []).length && (prev.destino || []).length) { S.form.destino = [...prev.destino]; S.form.agroEmp = [...(prev.agroEmp || [])]; renderDestino(); }
       if (isEstr(prev.cliente)) $("#f-estr").checked = true;
       if (!$("#f-region").value && prev.region) { $("#f-region").value = prev.region; S.form.region = prev.region; $("#zonetag").textContent = zonaV(prev); }
       if (!$("#f-coords").value && !prev.coordAprox && prev.lat != null) { $("#f-coords").value = `${prev.lat}, ${prev.lng}`; S.form.lat = prev.lat; S.form.lng = prev.lng; updateCoordHint(); }
@@ -3680,7 +3701,7 @@ const DBM = { visitas: "Visitas", productores: "Productores", ha: "Hectáreas pr
 const DBDIMS = { clase: "Tipo de registro", zona: "Zona", region: "Región", cliente: "Productor", variedad: "Variedad", tipo: "Tipo de visita", estado: "Estado del cultivo",
   comuna: "Comuna", fotoper: "Fotoperíodo", anios: "Año de la plantación", estvar: "Estado de la variedad", etapa: "Etapa del cultivo", fito: "Sanidad (fitosanitario)",
   sup: "Superficie del predio", plant: "Mes de plantación", cosecha: "Mes de cosecha", dest: "Tipo de punto destacado", reccat: "Categoría de reclamo",
-  recest: "Estado del reclamo", opsub: "Tipo de oportunidad", opest: "Estado de la oportunidad", medio: "Medio (registros sin visita)" };
+  recest: "Estado del reclamo", opsub: "Tipo de oportunidad", opest: "Estado de la oportunidad", medio: "Medio (registros sin visita)", destino: "Destino de la fruta", agroemp: "Empresa agroindustrial" };
 const DBK_MAIN = ["clase", "zona", "region", "cliente", "variedad", "tipo", "estado"], DBK_MORE = Object.keys(DBDIMS).filter(k => !DBK_MAIN.includes(k)), DBK = [...DBK_MAIN, ...DBK_MORE];
 const dbLotes = v => Object.values(v.evalVar || {}).flatMap(e => Object.values(lotesOf(e) || {}));
 const dbMesLab = f => /^\d{4}-\d{2}/.test(f || "") ? MES_L[+f.slice(5, 7) - 1] + " " + f.slice(0, 4) : null;
@@ -3710,9 +3731,11 @@ const DBDIM = {
   recest: v => dbOr(dbDest(v, "Reclamo", d => d.estado || "Abierto"), "Sin reclamo"),
   opsub: v => dbOr(dbDest(v, "Oportunidad", d => d.sub || "Otra"), "Sin oportunidad"),
   opest: v => dbOr(dbDest(v, "Oportunidad", d => d.estado || "Detectada"), "Sin oportunidad"),
-  medio: v => [v.caso ? (v.medio || "Sin dato") : v.ev ? "Evento o actividad" : "Visita presencial"]
+  medio: v => [v.caso ? (v.medio || "Sin dato") : v.ev ? "Evento o actividad" : "Visita presencial"],
+  destino: v => dbOr(v.destino || [], "Sin dato"),
+  agroemp: v => dbOr((v.destino || []).includes("Agroindustria") ? (v.agroEmp || []) : [], (v.destino || []).includes("Agroindustria") ? "Empresa no indicada" : "No entrega a agroindustria")
 };
-const DBKEYS = { clase: ["Visita a productor", "Registro sin visita", ...TIPOS_EVENTO], estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "4° año", "Sin dato"],
+const DBKEYS = { destino: [...DESTINOS, "Sin dato"], clase: ["Visita a productor", "Registro sin visita", ...TIPOS_EVENTO], estado: [...ESTADOS, "Sin dato"], estvar: [...ESTADOS, "Sin dato"], fito: [...FITO, "Sin dato"], etapa: [...ETAPAS, "Sin dato"], anios: ["1° año", "2° año", "3° año", "4° año", "Sin dato"],
   fotoper: ["Día corto", "Día neutro", "Sin dato"], sup: [...DBSUP.map(x => x[2]), "Sin dato"], dest: [...TIPOS_DEST, "Sin destacados"], reccat: [...CATEGORIAS, "Sin reclamo"],
   recest: [...RECLAMO_ESTADOS, "Sin reclamo"], opsub: [...SUBS, "Sin oportunidad"], opest: [...OPORT_ESTADOS, "Sin oportunidad"], medio: ["Visita presencial", ...MEDIOS_CASO, "Sin dato"] };
 const DB0 = () => ({ anio: "", meses: [], desde: "", hasta: "", ...Object.fromEntries(DBK.map(k => [k, []])), estr: false, m: "visitas", tiempo: "mes", top: 10, fopen: false });

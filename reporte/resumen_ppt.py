@@ -20,7 +20,7 @@ from reporte_mensual import (  # noqa: E402
     BLANCO, CREMA, CREMA_OSC, GRIS, GRIS_CLARO, MESES, MSO_ANCHOR, MSO_SHAPE, PP_ALIGN, ROJO, ROSA, TEXTO,
     TZ, VERDE, VERDE_CLARO, VERDE_MED, VERDE_OSC, AMARILLO, H, W, Deck, Inches, Pt, RGBColor, caption,
     corta, estado_visita, fd, fcorta, logo_bytes, logo_sitio, migrar, sitio_img, variedad_oport, qn)
-from resumen_semanal import FOTO_GENERAL, FOTOS_PROBLEMA  # noqa: E402
+from resumen_semanal import FOTO_GENERAL, FOTOS_PROBLEMA, destino_txt, rend_txt  # noqa: E402
 
 
 def fotos_detalle(vs, n=6):
@@ -297,8 +297,11 @@ def construir(desde, hasta, hoy):
                     fc = sorted({l.get("cosecha") for l in lot if l.get("cosecha")})
                     det.append(n + (f" ({e['estado']})" if e.get("estado") else "")
                                + (f", plant. {', '.join(fcorta(x) for x in fp)}" if fp else "")
-                               + (f", cosecha {', '.join(fcorta(x) for x in fc)}" if fc else ""))
+                               + (f", cosecha {', '.join(fcorta(x) for x in fc)}" if fc else "")
+                               + (f", rend. {rend_txt(e)}" if rend_txt(e) else ""))
                 pars.append([("Variedades: ", TEXTO, True), (corta("; ".join(det), 450), TEXTO, False)])
+            if destino_txt(v):
+                pars.append([("Destino: ", TEXTO, True), (destino_txt(v), TEXTO, False)])
             if estado_visita(v):
                 pars.append([("Estado general: ", TEXTO, True), (estado_visita(v) + (f" · Etapa: {v['etapa']}" if v.get("etapa") else ""), TEXTO, False)])
             pars.append([("Manejo agronómico: ", TEXTO, True),

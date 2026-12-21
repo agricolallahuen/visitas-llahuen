@@ -192,6 +192,24 @@ VARIEDADES_BASE = ["Camarosa", "Camino Real", "Fronteras", "Adelanto", "Merced",
                    "Carpinteria", "Sweet Carolina"]
 
 
+
+def rend_txt(e):
+    """Rendimiento aproximado por plantación (lotes), p. ej. '45 t/ha' o '0,8 kg/planta'."""
+    out = []
+    for l in ((e or {}).get("lotes") or {}).values():
+        try:
+            r = float(l.get("rend") or 0)
+        except (TypeError, ValueError):
+            r = 0
+        if r > 0:
+            out.append(f"{r:g}".replace(".", ",") + " " + (l.get("rendU") or "t/ha"))
+    return ", ".join(out)
+
+
+def destino_txt(v):
+    d = v.get("destino") or []
+    return " + ".join(f"Agroindustria ({', '.join(v.get('agroEmp') or [])})" if x == "Agroindustria" and v.get("agroEmp") else x for x in d)
+
 def variedad_oport(v, d):
     """Variedad de la oportunidad: la marcada en la app o la(s) mencionada(s) en el detalle."""
     if d.get("variedad"):
@@ -509,9 +527,13 @@ def construir(hoy):
                     for n in v["variedades"]:
                         e = v["evalVar"].get(n) or {}
                         fp = sorted({l.get("fplant") for l in (e.get("lotes") or {}).values() if l.get("fplant")})
+                        rd = rend_txt(e)
                         det.append(esc(n) + (f" ({e['estado']})" if e.get("estado") else "") +
-                                   (f", plantación {', '.join(fdate(x) for x in fp)}" if fp else ""))
+                                   (f", plantación {', '.join(fdate(x) for x in fp)}" if fp else "") +
+                                   (f", rend. aprox. {esc(rd)}" if rd else ""))
                     lin.append("Variedades: " + "; ".join(det))
+                if destino_txt(v):
+                    lin.append("Destino de la fruta: " + esc(destino_txt(v)))
                 if estado_visita(v):
                     lin.append(f"Estado general: <b>{estado_visita(v)}</b>" +
                                (f" · Etapa: {esc(v.get('etapa'))}" if v.get("etapa") else ""))

@@ -688,8 +688,9 @@ def fplant(v, n):
 
 def filas_visita(v, largo=1.0):
     n = lambda k: int(k * largo)  # noqa: E731
+    from resumen_semanal import destino_txt
     dat = " · ".join([v.get("predio") or "Predio no indicado", v.get("etapa") or "etapa no indicada",
-                      "Var.: " + (", ".join(v["variedades"]) or "no indicada")])
+                      "Var.: " + (", ".join(v["variedades"]) or "no indicada")] + (["Destino: " + destino_txt(v)] if destino_txt(v) else []))
     fito = (v["fito"] + (": " + v["fitoDetalle"] if v.get("fitoDetalle") else "")) if v.get("fito") \
         else "Sin información sanitaria registrada."
     notas = " ".join(x for x in [v.get("notas"), ("Manejo: " + v["manejo"]) if v.get("manejo") else ""] if x)
@@ -697,7 +698,9 @@ def filas_visita(v, largo=1.0):
     for nom in v["variedades"]:
         e = v["evalVar"].get(nom) or {}
         fp = fplant(v, nom)
-        meta = ", ".join(x for x in [e.get("estado"), ("plant. " + ", ".join(fd(x) for x in fp)) if fp else ""] if x)
+        from resumen_semanal import rend_txt
+        meta = ", ".join(x for x in [e.get("estado"), ("plant. " + ", ".join(fd(x) for x in fp)) if fp else "",
+                                     ("rend. " + rend_txt(e)) if rend_txt(e) else ""] if x)
         txt = nom + (f" ({meta})" if meta else "")
         if e.get("resultado"):
             txt += ": " + e["resultado"]
