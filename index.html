@@ -101,6 +101,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 /* selector de varias opciones (filtros) */
+textarea.grow { min-height: 84px; resize: vertical; overflow: hidden; line-height: 1.4; }
+.field.full { grid-column: 1 / -1; }
 .ms { position: relative; }
 .ms > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; justify-content: center; min-height: 42px; padding: 5px 30px 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); position: relative; }
 .ms > summary::-webkit-details-marker { display: none; }
@@ -1099,6 +1101,10 @@ document.addEventListener("click", ev => {
 function msFit(d) { const pnl = d && d.querySelector(".ms-p"); if (!pnl || !d.open) return; pnl.style.left = "0px"; pnl.style.right = "auto";
   const r = pnl.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 8); if (over > 0) pnl.style.left = Math.max(-(d.getBoundingClientRect().left - 8), -over) + "px"; }
 document.addEventListener("toggle", ev => { if (ev.target.matches && ev.target.matches("details.ms")) msFit(ev.target); }, true);
+/* cuadros de texto que crecen solos mientras se escribe, para ver todo el texto */
+function growTA(t) { t.style.height = "auto"; t.style.height = Math.max(84, t.scrollHeight + 2) + "px"; }
+document.addEventListener("input", ev => { if (ev.target.matches && ev.target.matches("textarea.grow")) growTA(ev.target); });
+new MutationObserver(() => document.querySelectorAll("textarea.grow:not([data-g])").forEach(t => { t.dataset.g = "1"; requestAnimationFrame(() => growTA(t)); })).observe(document.body, { childList: true, subtree: true });
 MS_ON.lista = (k, vals) => { S.f[k] = vals; const y = window.scrollY; renderList(); window.scrollTo(0, y); };
 
 function filteredVisits() {
@@ -1449,8 +1455,8 @@ function renderEvalVars() {
           <div class="field"><label>Estado</label><select data-ev="${i}" data-k="${P}estado" aria-label="Estado de ${esc(n)} ${lotLabel(k)}"><option value="">Sin evaluar</option>${ESTADOS.map(x => `<option ${x === l.estado ? "selected" : ""}>${x}</option>`).join("")}</select></div>
           <div class="field"><label>Estado fitosanitario</label><select data-ev="${i}" data-k="${P}fito" aria-label="Estado fitosanitario de ${esc(n)} ${lotLabel(k)}"><option value="">Sin evaluar</option>${FITO.map(x => `<option ${x === l.fito ? "selected" : ""}>${x}</option>`).join("")}</select></div>
         </div>
-        <div class="field"><label>Detalle fitosanitario</label><input type="text" data-ev="${i}" data-k="${P}fitoD" value="${esc(l.fitoD || "")}" placeholder="Plagas, enfermedades, deficiencias, incidencia" aria-label="Detalle fitosanitario de ${esc(n)} ${lotLabel(k)}"></div>
-        <div class="field"><label>Resultado observado</label><input type="text" data-ev="${i}" data-k="${P}resultado" value="${esc(l.resultado || "")}" placeholder="Vigor, cuajado, calibre, rendimiento" aria-label="Resultado de ${esc(n)} ${lotLabel(k)}"></div>
+        <div class="field full"><label>Detalle fitosanitario</label><textarea class="grow" rows="3" data-ev="${i}" data-k="${P}fitoD" placeholder="Plagas, enfermedades, deficiencias, incidencia" aria-label="Detalle fitosanitario de ${esc(n)} ${lotLabel(k)}">${esc(l.fitoD || "")}</textarea></div>
+        <div class="field full"><label>Resultado observado</label><textarea class="grow" rows="3" data-ev="${i}" data-k="${P}resultado" placeholder="Vigor, cuajado, calibre, rendimiento" aria-label="Resultado de ${esc(n)} ${lotLabel(k)}">${esc(l.resultado || "")}</textarea></div>
         <div class="grid2">
           <div class="field"><label>Fecha de plantación</label><input type="date" data-ev="${i}" data-k="${P}fplant" value="${esc(l.fplant || "")}" aria-label="Fecha de plantación de ${esc(n)} ${lotLabel(k)}"></div>
           <div class="field"><label>Fecha de cosecha</label><input type="date" data-ev="${i}" data-k="${P}cosecha" value="${esc(l.cosecha || "")}" aria-label="Fecha de cosecha de ${esc(n)} ${lotLabel(k)}"></div>
