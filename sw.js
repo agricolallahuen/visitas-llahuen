@@ -1,4 +1,4 @@
-const V = "llahuen-1798545144";
+const V = "llahuen-1798563303";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "config.js", "chile-geo.js", "icon-192.png", "icon-512.png"];
 const CDN = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
